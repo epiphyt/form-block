@@ -7,6 +7,7 @@ const isProduction = process.env.NODE_ENV === 'production';
 const mode = isProduction ? 'production' : 'development';
 
 const jsFiles = {
+	'date-picker': path.resolve( process.cwd(), 'assets/js', 'date-picker.js' ),
 	form: path.resolve( process.cwd(), 'assets/js', 'form.js' ),
 	'multi-field': path.resolve( process.cwd(), 'assets/js', 'multi-field.js' ),
 	snackbar: path.resolve( process.cwd(), 'assets/js', 'snackbar.js' ),
@@ -16,6 +17,11 @@ const jsFiles = {
 };
 const scssFiles = {
 	admin: path.resolve( process.cwd(), 'assets/style', 'admin.scss' ),
+	'date-picker': path.resolve(
+		process.cwd(),
+		'assets/style',
+		'date-picker.scss'
+	),
 	form: path.resolve( process.cwd(), 'assets/style', 'form.scss' ),
 	'twenty-twenty-five': path.resolve(
 		process.cwd(),

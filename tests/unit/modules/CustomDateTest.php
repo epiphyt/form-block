@@ -1,6 +1,7 @@
 <?php
 namespace epiphyt\Form_Block\Tests\modules;
 
+use Brain\Monkey\Functions;
 use epiphyt\Form_Block\form_data\Field;
 use epiphyt\Form_Block\Form_Block;
 use epiphyt\Form_Block\modules\Custom_Date;
@@ -81,5 +82,100 @@ final class CustomDateTest extends TestCase {
 		$value = [ 'month' => '12', 'day' => '31', 'year' => '2020' ];
 
 		$this->assertSame( [], Custom_Date::validate_completeness( [], $value, $attributes ) );
+	}
+
+	public function test_set_markup_adds_date_picker_after_last_date_field(): void {
+		Functions\expect( 'wp_enqueue_script' )->once()->with( 'form-block-multi-field' );
+		Functions\expect( 'wp_enqueue_script' )->once()->with( 'form-block-date-picker' );
+		Functions\expect( 'wp_enqueue_style' )->once()->with( 'form-block-date-picker' );
+		Functions\expect( 'render_block' )
+			->once()
+			->with( \Mockery::on( static fn( array $block ): bool => $block['blockName'] === 'core/button' && $block['attrs']['tagName'] === 'button' ) )
+			->andReturnUsing( static fn( array $block ): string => $block['innerHTML'] );
+
+		$markup = Custom_Date::set_markup(
+			$this->get_block_content( 'datetime-local-custom' ),
+			[ 'attrs' => [ 'customDate' => [ 'showDatePicker' => true ] ] ]
+		);
+		$xpath = $this->get_xpath( $markup );
+		$picker = $xpath->query( '//div[@class="form-block__date-picker"]' );
+
+		$this->assertSame( 1, $picker->length );
+		$this->assertStringContainsString( 'is-sub-type-year', $picker->item( 0 )->previousSibling->getAttribute( 'class' ) );
+		$this->assertStringContainsString( 'is-sub-type-hour', $picker->item( 0 )->nextSibling->getAttribute( 'class' ) );
+		$this->assertSame( 1, $xpath->query( '//div[@class="form-block__date-picker"]/div[@class="wp-block-button"]/button[@id="birthday-date-picker"][@type="button"][@aria-haspopup="dialog"][@aria-label="Choose date"][contains(@class, "wp-block-button__link")][contains(@class, "form-block__date-picker-toggle")]' )->length );
+		$this->assertSame( 1, $xpath->query( '//input[@type="hidden"][@class="form-block__date-picker-value"][not(@name)]' )->length );
+		$this->assertSame( 1, $xpath->query( '//div[@class="form-block__date-picker"]/div[@class="form-block__date-picker--container"][@hidden][not(node())]' )->length );
+	}
+
+	public function test_set_markup_omits_date_picker_by_default(): void {
+		Functions\expect( 'wp_enqueue_style' )->never();
+		Functions\when( 'wp_enqueue_script' )->justReturn();
+
+		$markup = Custom_Date::set_markup( $this->get_block_content( 'date-custom' ), [ 'attrs' => [] ] );
+
+		$this->assertSame( 0, $this->get_xpath( $markup )->query( '//div[@class="form-block__date-picker"]' )->length );
+	}
+
+	public function test_set_markup_omits_date_picker_for_unsupported_type(): void {
+		Functions\expect( 'wp_enqueue_style' )->never();
+		Functions\when( 'wp_enqueue_script' )->justReturn();
+
+		$markup = Custom_Date::set_markup(
+			$this->get_block_content( 'time-custom' ),
+			[ 'attrs' => [ 'customDate' => [ 'showDatePicker' => true ] ] ]
+		);
+
+		$this->assertSame( 0, $this->get_xpath( $markup )->query( '//div[@class="form-block__date-picker"]' )->length );
+	}
+
+	public function test_get_date_picker_settings_uses_start_of_week(): void {
+		$GLOBALS['wp_locale'] = new class() {
+			public function get_month( int $month ): string {
+				return 'Month ' . $month;
+			}
+
+			public function get_weekday( int $day ): string {
+				return 'Day ' . $day;
+			}
+
+			public function get_weekday_initial( string $weekday ): string {
+				return \substr( $weekday, -1 );
+			}
+		};
+		Functions\when( 'get_option' )->justReturn( '1' );
+		Functions\when( 'wp_date' )->justReturn( '2026' );
+
+		$settings = Custom_Date::get_date_picker_settings();
+
+		$this->assertSame( 1, $settings['wdOffset'] );
+		$this->assertSame( 2036, $settings['yearSelectMax'] );
+		$this->assertSame( [ 'l' => 'Day 6', 's' => '6' ], $settings['days'][6] );
+		$this->assertSame( 'Month 12', $settings['months'][11] );
+
+		unset( $GLOBALS['wp_locale'] );
+	}
+
+	/**
+	 * Get the rendered markup of an input block.
+	 *
+	 * @param	string	$type Input type
+	 * @return	string Block markup
+	 */
+	private function get_block_content( string $type ): string {
+		return '<div class="wp-block-form-block-input form-block__element is-type-' . $type . '"><input class="form-block__source" id="birthday" name="birthday" type="' . $type . '"/><label class="form-block__label is-input-label" for="birthday"><span class="form-block__label-content">Birthday</span></label></div>';
+	}
+
+	/**
+	 * Get an XPath object of markup.
+	 *
+	 * @param	string	$markup HTML markup
+	 * @return	\DOMXPath XPath object
+	 */
+	private function get_xpath( string $markup ): \DOMXPath {
+		$dom = new \DOMDocument();
+		$dom->loadHTML( '<html><meta charset="UTF-8">' . $markup . '</html>', \LIBXML_HTML_NOIMPLIED | \LIBXML_HTML_NODEFDTD );
+
+		return new \DOMXPath( $dom );
 	}
 }
