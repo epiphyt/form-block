@@ -26,6 +26,7 @@
 		},
 		"customDate": {
 			"default": {
+				"showDatePicker": false,
 				"showLabel": false,
 				"showPlaceholder": true,
 				"value": []

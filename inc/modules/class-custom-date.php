@@ -3,6 +3,7 @@ namespace epiphyt\Form_Block\modules;
 
 use DOMDocument;
 use DOMXPath;
+use epiphyt\Form_Block\Assets;
 use epiphyt\Form_Block\form_data\Field;
 
 /**
@@ -13,6 +14,17 @@ use epiphyt\Form_Block\form_data\Field;
  * @package	epiphyt\Form_Block
  */
 final class Custom_Date {
+	private const DATE_PICKER_TOGGLE_PLACEHOLDER = 'form-block-date-picker-toggle';
+	
+	/**
+	 * @since	1.9.0
+	 * @var		string[] Custom date field types supporting a date picker
+	 */
+	public static array $date_picker_types = [
+		'date-custom',
+		'datetime-local-custom',
+	];
+	
 	/**
 	 * @var		array Supported custom date field types
 	 */
@@ -29,6 +41,7 @@ final class Custom_Date {
 	 */
 	public function init(): void {
 		\add_action( 'enqueue_block_editor_assets', [ self::class, 'enqueue_editor_assets' ] );
+		\add_action( 'init', [ self::class, 'register_assets' ] );
 		\add_filter( 'form_block_field_attributes_validation', [ self::class, 'validate_completeness' ], 10, 3 );
 		\add_filter( 'form_block_output_field_value', [ self::class, 'set_output_format' ], 10, 3 );
 		\add_filter( 'render_block_form-block/input', [ self::class, 'set_markup' ], 15, 2 );
@@ -112,10 +125,133 @@ final class Custom_Date {
 	}
 	
 	/**
+	 * Add a date picker after the last date field of an input element.
+	 * 
+	 * @since	1.9.0
+	 * 
+	 * @param	\DOMDocument	$dom DOM object
+	 * @param	\DOMElement		$element DOM element object
+	 */
+	private static function add_date_picker( \DOMDocument $dom, \DOMElement $element ): void {
+		$xpath = new DOMXPath( $dom );
+		$date_fields = $xpath->query(
+			'./div[contains(@class, "is-sub-type-day") or contains(@class, "is-sub-type-month") or contains(@class, "is-sub-type-year")]',
+			$element
+		);
+		
+		if ( $date_fields === false || $date_fields->length === 0 ) {
+			return;
+		}
+		
+		$calendar_container = $dom->createElement( 'div' );
+		$container = $dom->createElement( 'div' );
+		$value_node = $dom->createElement( 'input' );
+		
+		// unnamed, thus not submitted; only holds the date the picker opens with
+		$value_node->setAttribute( 'class', 'form-block__date-picker-value' );
+		$value_node->setAttribute( 'type', 'hidden' );
+		$calendar_container->setAttribute( 'class', 'form-block__date-picker--container' );
+		$calendar_container->setAttribute( 'hidden', '' );
+		$container->setAttribute( 'class', 'form-block__date-picker' );
+		// replaced by the rendered toggle afterwards to keep its markup untouched
+		$container->appendChild( $dom->createComment( self::DATE_PICKER_TOGGLE_PLACEHOLDER ) );
+		$container->appendChild( $value_node );
+		$container->appendChild( $calendar_container );
+		$element->insertBefore( $container, $date_fields->item( $date_fields->length - 1 )->nextSibling ); // phpcs:ignore WordPress.NamingConventions.ValidVariableName.UsedPropertyNotSnakeCase
+	}
+	
+	/**
 	 * Enqueue editor assets.
 	 */
 	public static function enqueue_editor_assets(): void {
 		\wp_localize_script( 'form-block-input-editor-script', 'formBlockInputCustomDate', self::get_field_data() );
+	}
+	
+	/**
+	 * Get the date picker settings.
+	 * 
+	 * @since	1.9.0
+	 * 
+	 * @return	array Date picker settings
+	 */
+	public static function get_date_picker_settings(): array {
+		global $wp_locale;
+		
+		$days = [];
+		$months = [];
+		
+		for ( $day = 0; $day < 7; $day++ ) {
+			$weekday = $wp_locale->get_weekday( $day );
+			$days[] = [
+				'l' => $weekday,
+				's' => $wp_locale->get_weekday_initial( $weekday ),
+			];
+		}
+		
+		for ( $month = 1; $month <= 12; $month++ ) {
+			$months[] = $wp_locale->get_month( $month );
+		}
+		
+		$settings = [
+			/* translators: date format for screen readers: dddd = weekday, D = day, MMMM = month name, YYYY = year */
+			'audibleDateFormat' => \_x( 'dddd D MMMM YYYY', 'date picker format', 'form-block' ),
+			'days' => $days,
+			'disabledTxt' => \__( 'Disabled', 'form-block' ),
+			'forceSelect' => true,
+			'helpText' => \__( 'Press the arrow keys to navigate by day, PageUp and PageDown to navigate by month, Alt+PageUp and Alt+PageDown to navigate by year, or Escape to cancel.', 'form-block' ),
+			'helpTextShort' => \__( 'Press F1 for help.', 'form-block' ),
+			'markedTxt' => \__( 'Selected', 'form-block' ),
+			'months' => $months,
+			'monthSelect' => true,
+			'monthTxt' => \__( 'Month', 'form-block' ),
+			/* translators: prefix of "Month" and "Year" for the navigation buttons */
+			'nextTxt' => \_x( 'Next', 'date picker', 'form-block' ),
+			/* translators: prefix of "Month" and "Year" for the navigation buttons */
+			'prevTxt' => \_x( 'Previous', 'date picker', 'form-block' ),
+			'role' => \__( 'Calendar', 'form-block' ),
+			'tooltipTxt' => \__( 'Press Escape to cancel', 'form-block' ),
+			'wdOffset' => (int) \get_option( 'start_of_week', 0 ),
+			'yearSelect' => true,
+			'yearSelectMax' => (int) \wp_date( 'Y' ) + 10,
+			'yearSelectMin' => 1900,
+			'yearTxt' => \__( 'Year', 'form-block' ),
+		];
+		
+		/**
+		 * Filter the date picker settings.
+		 * 
+		 * @see		https://whatsock.com/Templates/Datepickers/index.htm
+		 * @since	1.9.0
+		 * 
+		 * @param	array	$settings Apex 4X date picker settings
+		 */
+		return (array) \apply_filters( 'form_block_date_picker_settings', $settings );
+	}
+	
+	/**
+	 * Get the date picker toggle as rendered button block.
+	 * 
+	 * @since	1.9.0
+	 * 
+	 * @param	string	$id Toggle ID
+	 * @return	string Toggle markup
+	 */
+	public static function get_date_picker_toggle( string $id ): string {
+		$markup = \sprintf(
+			'<div class="wp-block-button"><button type="button" class="wp-block-button__link wp-element-button form-block__date-picker-toggle" id="%1$s" aria-haspopup="dialog" aria-label="%2$s"><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" width="24" height="24" fill="currentColor" aria-hidden="true" focusable="false"><path d="M19 3H5c-1.1 0-2 .9-2 2v14c0 1.1.9 2 2 2h14c1.1 0 2-.9 2-2V5c0-1.1-.9-2-2-2zm.5 16c0 .3-.2.5-.5.5H5c-.3 0-.5-.2-.5-.5V7h15v12zM9 10H7v2h2v-2zm0 4H7v2h2v-2zm4-4h-2v2h2v-2zm4 0h-2v2h2v-2zm-4 4h-2v2h2v-2zm4 0h-2v2h2v-2z"></path></svg></button></div>',
+			\esc_attr( $id ),
+			\esc_attr__( 'Choose date', 'form-block' )
+		);
+		
+		return \render_block( [
+			'attrs' => [
+				'tagName' => 'button',
+			],
+			'blockName' => 'core/button',
+			'innerBlocks' => [],
+			'innerContent' => [ $markup ],
+			'innerHTML' => $markup,
+		] );
 	}
 	
 	/**
@@ -257,6 +393,36 @@ final class Custom_Date {
 	}
 	
 	/**
+	 * Register frontend assets.
+	 * 
+	 * @since	1.9.0
+	 */
+	public static function register_assets(): void {
+		$suffix = Assets::is_debug() ? '' : '.min';
+		$js_dir = Assets::is_debug() ? 'assets/js/' : 'assets/js/build/';
+		// only available minified
+		$asset = Assets::get_asset( 'assets/js/vendor/apex-4x.min.js' );
+		
+		\wp_register_script( 'form-block-apex-4x', $asset['url'], [], $asset['version'], true );
+		
+		$asset = Assets::get_asset( 'assets/js/vendor/apex-4x-datepicker' . $suffix . '.js' );
+		
+		\wp_register_script( 'form-block-apex-4x-datepicker', $asset['url'], [ 'form-block-apex-4x' ], $asset['version'], true );
+		
+		$asset = Assets::get_asset( $js_dir . 'date-picker' . $suffix . '.js' );
+		
+		\wp_register_script( 'form-block-date-picker', $asset['url'], [ 'form-block-apex-4x-datepicker' ], $asset['version'], true );
+		// nested, since wp_localize_script() casts top-level values to strings
+		\wp_localize_script( 'form-block-date-picker', 'formBlockDatePicker', [
+			'settings' => self::get_date_picker_settings(),
+		] );
+		
+		$asset = Assets::get_asset( 'assets/style/build/date-picker' . $suffix . '.css' );
+		
+		\wp_register_style( 'form-block-date-picker', $asset['url'], [], $asset['version'] );
+	}
+	
+	/**
 	 * Set markup for a custom date field.
 	 * 
 	 * @param	string	$block_content The block content
@@ -317,6 +483,7 @@ final class Custom_Date {
 		$block_data = \wp_parse_args(
 			$block['attrs']['customDate'] ?? [],
 			[
+				'showDatePicker' => false,
 				'showLabel' => false,
 				'showPlaceholder' => true,
 				'value' => [],
@@ -324,12 +491,31 @@ final class Custom_Date {
 		);
 		
 		self::add_date_fields( $fields, $dom, $fieldset, $field_data, $block_data );
+		
+		$has_date_picker = $block_data['showDatePicker'] && \in_array( $field_data['type'], self::$date_picker_types, true );
+		
+		if ( $has_date_picker ) {
+			self::add_date_picker( $dom, $fieldset );
+			\wp_enqueue_script( 'form-block-date-picker' );
+			\wp_enqueue_style( 'form-block-date-picker' );
+		}
+		
 		$container_node->setAttribute( 'class', $container_node->getAttribute( 'class' ) . ' has-sub-elements' );
 		$input_node->parentNode->appendChild( $fieldset ); // phpcs:ignore WordPress.NamingConventions.ValidVariableName.UsedPropertyNotSnakeCase
 		$input_node->parentNode->removeChild( $input_node ); // phpcs:ignore WordPress.NamingConventions.ValidVariableName.UsedPropertyNotSnakeCase
 		$label_node->parentNode->removeChild( $label_node ); // phpcs:ignore WordPress.NamingConventions.ValidVariableName.UsedPropertyNotSnakeCase
 		
-		return \str_replace( [ '<html><meta charset="UTF-8">', '</html>' ], '', $dom->saveHTML( $dom->documentElement ) ); // phpcs:ignore WordPress.NamingConventions.ValidVariableName.UsedPropertyNotSnakeCase
+		$markup = \str_replace( [ '<html><meta charset="UTF-8">', '</html>' ], '', $dom->saveHTML( $dom->documentElement ) ); // phpcs:ignore WordPress.NamingConventions.ValidVariableName.UsedPropertyNotSnakeCase
+		
+		if ( $has_date_picker ) {
+			$markup = \str_replace(
+				'<!--' . self::DATE_PICKER_TOGGLE_PLACEHOLDER . '-->',
+				self::get_date_picker_toggle( $field_data['id'] . '-date-picker' ),
+				$markup
+			);
+		}
+		
+		return $markup;
 	}
 	
 	/**

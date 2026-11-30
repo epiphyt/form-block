@@ -1,0 +1,168 @@
+.form-block__date-picker {
+	--color--background--container: var(--wp--preset--color--base, #fff);
+	--color--background--day--hover: rgba(0, 0, 0, .05);
+	--color--background--day--marked: var(--wp--preset--color--contrast, #111);
+	--color--background--day--marked--hover: color-mix(in srgb, var(--color--background--day--marked) 85%, transparent);
+	--color--border--container: #949494;
+	--color--text--container: var(--wp--preset--color--contrast, #111);
+	--color--text--day--marked: var(--wp--preset--color--base, #fff);
+	--color--text--day--marked--hover: var(--color--text--day--marked);
+	--setting--border-radius--container: 5px;
+	--setting--border-radius--day: 3px;
+	--setting--border-radius--select: 3px;
+	--setting--padding-block--container: 5px;
+	--setting--padding-inline--container: 10px;
+	--size--font--day: .85em;
+	--size--font--message:.75em;
+	align-items: center;
+	display: flex;
+	position: relative;
+	
+	tbody {
+		display: grid;
+		row-gap: 2px;
+	}
+	
+	tr {
+		display: grid;
+		grid-template-columns: repeat(7, 32px);
+		column-gap: 6px;
+	}
+	
+	&--container {
+		background-color: var(--color--background--container);
+		border: 1px solid var(--color--border--container);
+		border-radius: var(--setting--border-radius--container);
+		box-shadow: rgba(0, 0, 0, .1) 0 10px 14px;
+		color: var(--color--text--container);
+		inset-block-start: 100%;
+		inset-inline-end: 0;
+		padding: var(--setting--padding-block--container) var(--setting--padding-inline--container);
+		position: absolute;
+		z-index: 110;
+	}
+	
+	& &-toggle {
+		line-height: 1;
+		
+		> svg {
+			height: 1.5em;
+			width: 1.5em;
+		}
+	}
+	
+	[role="button"],
+	.btn {
+		cursor: pointer;
+		-webkit-user-select: none;
+		user-select: none;
+	}
+	
+	.calendar {
+		margin-block-end: 0;
+	}
+	
+	.day,
+	.week {
+		font-size: var(--size--font--day);
+		padding-block: 2px;
+		text-align: center;
+	}
+	
+	.day {
+		border-radius: var(--setting--border-radius--day);
+		
+		&:focus,
+		&:hover {
+			background-color: var(--color--background--day--hover);
+		}
+		
+		&.dayMarked {
+			background-color: var(--color--background--day--marked);
+			color: var(--color--text--day--marked);
+			outline-color: var(--color--background--day--marked);
+			outline-offset: 1px;
+			
+			&:hover {
+				background-color: var(--color--background--day--marked--hover);
+				color: var(--color--text--day--marked--hover);
+				outline-color: var(--color--background--day--marked--hover);
+			}
+		}
+		
+		&.disabled {
+			background-color: rgba(0, 0, 0, 0);
+			cursor: not-allowed;
+			opacity: .55;
+		}
+	}
+	
+	.dayInNextMonth,
+	.dayInPrevMonth {
+		opacity: .75;
+	}
+	
+	.monthMessage {
+		font-size: var(--size--font--message);
+		line-height: 1.28;
+		margin-block-start: 5px;
+		
+		&:not([role="alert"]) {
+			// if it has the alert role, it's already triggered to show the description
+			@media (pointer: coarse) {
+				display: none;
+			}
+			
+			> p {
+				margin-block: 0;
+				text-align: center;
+			}
+		}
+	}
+	
+	.monthSelector,
+	.yearSelector {
+		align-items: center;
+		display: flex;
+		font-size: var(--size--font--day);
+		gap: 5px;
+		
+		> * {
+			flex: 0 0 32px;
+		}
+		
+		> :nth-child(2) {
+			flex: 1 0 auto;
+		}
+	}
+	
+	.nav {
+		&.btn {
+			border-radius: var(--setting--border-radius--day);
+			text-align: center;
+			
+			+ .month,
+			+ .year {
+				text-align: center;
+			}
+			
+			&:focus,
+			&:hover {
+				background-color: var(--color--background--day--hover);
+			}
+		}
+	}
+	
+	.select {
+		border-radius: var(--setting--border-radius--select);
+		color: var(--color--text--container);
+		font-size: inherit;
+		height: auto;
+		line-height: inherit;
+		padding-block: 0;
+	}
+	
+	.week {
+		font-weight: 400;
+	}
+}

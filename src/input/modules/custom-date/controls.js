@@ -1,6 +1,8 @@
 import { ToggleControl } from '@wordpress/components';
 import { __ } from '@wordpress/i18n';
 
+import { datePickerTypes } from './index';
+
 export default function CustomDateControls( {
 	attribute,
 	props,
@@ -36,6 +38,18 @@ export default function CustomDateControls( {
 					updateSettings( 'showLabel', newValue )
 				}
 			/>
+			{ datePickerTypes.includes( props?.attributes?.type ) ? (
+				<ToggleControl
+					checked={
+						!! props?.attributes[ attribute ]?.showDatePicker
+					}
+					className="form-block__block-control"
+					label={ __( 'Show date picker', 'form-block' ) }
+					onChange={ ( newValue ) =>
+						updateSettings( 'showDatePicker', newValue )
+					}
+				/>
+			) : null }
 		</>
 	);
 }
