@@ -284,8 +284,6 @@ final class Data {
 			return [];
 		}
 		
-		Form_Block::get_instance()->reset_block_name_attributes();
-		
 		$data = $this->get( $form_id );
 		
 		if ( empty( $fields_to_check ) ) {

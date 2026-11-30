@@ -146,10 +146,10 @@ final class Form_Block {
 		
 		$block['attrs']['label'] = $label;
 		$block['attrs']['name'] = $name_matches['attribute'] ?? '';
-		$name = $this->get_block_name_attribute( $block, 'non-unique' );
-		$name_unique = $this->get_block_name_attribute( $block );
+		$name = $this->get_block_name_attribute( $block );
+		$id = \wp_unique_prefixed_id( 'id-' . $name . '-' );
 		$value_as_array = ! empty( $multiple_matches ) && ( empty( $block['attrs']['type'] ) || $block['attrs']['type'] !== 'email' );
-		$attribute_replacement = 'name="' . \esc_attr( $name ) . ( $value_as_array ? '[]' : '' ) . '" id="id-' . \esc_attr( $name_unique ) . '"';
+		$attribute_replacement = 'name="' . \esc_attr( $name ) . ( $value_as_array ? '[]' : '' ) . '" id="' . \esc_attr( $id ) . '"';
 		
 		if ( \preg_match( $name_regex, $block_content ) ) {
 			$block_content = \preg_replace( $name_regex, $attribute_replacement, $block_content );
@@ -158,14 +158,14 @@ final class Form_Block {
 			$block_content = \str_replace( '<' . $element_type, '<' . $element_type . ' ' . $attribute_replacement, $block_content );
 		}
 		
-		$block_content = \str_replace( '<label', '<label for="id-' . \esc_attr( $name_unique ) . '"', $block_content );
+		$block_content = \str_replace( '<label', '<label for="' . \esc_attr( $id ) . '"', $block_content );
 		
 		$dom->loadHTML(
 			'<html><meta charset="UTF-8">' . $block_content . '</html>',
 			\LIBXML_HTML_NOIMPLIED | \LIBXML_HTML_NODEFDTD
 		);
 		
-		$element = $dom->getElementById( 'id-' . \esc_attr( $name_unique ) );
+		$element = $dom->getElementById( \esc_attr( $id ) );
 		$element->setAttribute( 'class', \trim( $element->getAttribute( 'class' ) . ' form-block__source' ) );
 		
 		if (
@@ -258,11 +258,17 @@ final class Form_Block {
 	/**
 	 * Get a valid name attribute of a form element.
 	 * 
+	 * @since	1.9.0 Deprecated second parameter
+	 * 
 	 * @param	array	$block Block attributes
-	 * @param	string	$uniqueness 'unique' or 'non-unique'
+	 * @param	string	$uniqueness Deprecated parameter
 	 * @return	string A valid name attribute
 	 */
-	public function get_block_name_attribute( array $block, string $uniqueness = 'unique' ): string {
+	public function get_block_name_attribute( array $block, string $uniqueness = '' ): string {
+		if ( $uniqueness !== '' ) {
+			\_deprecated_argument( __METHOD__, '1.9.0' );
+		}
+		
 		// if we only have field data, there is no 'attrs' key
 		if ( ! isset( $block['attrs'] ) ) {
 			$block = [
@@ -271,14 +277,20 @@ final class Form_Block {
 		}
 		
 		if ( ! empty( $block['attrs']['name'] ) ) {
-			return $this->get_unique_block_name_attribute( $block['attrs']['name'], $uniqueness );
+			$name = $block['attrs']['name'];
+		}
+		else if ( ! empty( $block['attrs']['label'] ) ) {
+			$name = Field::get_name_by_label( $block['attrs']['label'] );
+		}
+		else {
+			$name = 'unknown';
 		}
 		
-		if ( ! empty( $block['attrs']['label'] ) ) {
-			return $this->get_unique_block_name_attribute( Field::get_name_by_label( $block['attrs']['label'] ), $uniqueness );
+		if ( $uniqueness !== '' ) {
+			return $this->get_legacy_unique_block_name_attribute( $name, $uniqueness );
 		}
 		
-		return $this->get_unique_block_name_attribute( 'unknown', $uniqueness );
+		return $name;
 	}
 	
 	/**
@@ -368,13 +380,38 @@ final class Form_Block {
 	
 	/**
 	 * Get a unique name attribute.
-	 * Similar to wp_unique_post(), which has been the inspiration for this. 
+	 * 
+	 * @deprecated	1.9.0 Use wp_unique_prefixed_id() instead
 	 * 
 	 * @param	string	$block_name The block name
 	 * @param	string	$uniqueness 'unique' or 'non-unique'
 	 * @return	string A unique name attribute
 	 */
 	public function get_unique_block_name_attribute( string $block_name, string $uniqueness = 'unique' ): string {
+		\_doing_it_wrong(
+			__METHOD__,
+			\sprintf(
+				/* translators: alternative method */
+				\esc_html__( 'Use %s instead', 'form-block' ),
+				'wp_unique_prefixed_id()'
+			),
+			'1.9.0'
+		);
+		
+		return $this->get_legacy_unique_block_name_attribute( $block_name, $uniqueness );
+	}
+	
+	/**
+	 * Get a unique name attribute via the deprecated name registry.
+	 * Similar to wp_unique_post(), which has been the inspiration for this.
+	 * 
+	 * @since	1.9.0
+	 * 
+	 * @param	string	$block_name The block name
+	 * @param	string	$uniqueness 'unique' or 'non-unique'
+	 * @return	string A unique name attribute
+	 */
+	private function get_legacy_unique_block_name_attribute( string $block_name, string $uniqueness ): string {
 		$block_name_check = \in_array( $block_name, $this->block_name_attributes, true );
 		
 		if ( $uniqueness === 'non-unique' ) {
@@ -463,8 +500,16 @@ final class Form_Block {
 	
 	/**
 	 * Reset the block name attributes.
+	 * 
+	 * @deprecated	1.9.0 Unique IDs are generated via wp_unique_prefixed_id()
 	 */
 	public function reset_block_name_attributes(): void {
+		\_doing_it_wrong(
+			__METHOD__,
+			\esc_html__( 'This method is outdated and will be removed in the future.', 'form-block' ),
+			'1.9.0'
+		);
+		
 		$this->block_name_attributes = [
 			'_town',
 		];

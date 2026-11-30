@@ -14,7 +14,8 @@ final class FormBlockTest extends TestCase {
 		$this->assertSame( Form_Block::get_instance(), Form_Block::get_instance() );
 	}
 
-	public function test_get_unique_block_name_attribute_returns_name_first_time(): void {
+	public function test_get_unique_block_name_attribute_is_deprecated(): void {
+		Functions\expect( '_doing_it_wrong' )->twice();
 		$block = Form_Block::get_instance();
 		$block->reset_block_name_attributes();
 
@@ -22,6 +23,7 @@ final class FormBlockTest extends TestCase {
 	}
 
 	public function test_get_unique_block_name_attribute_appends_suffix_on_collision(): void {
+		Functions\when( '_doing_it_wrong' )->justReturn();
 		$block = Form_Block::get_instance();
 		$block->reset_block_name_attributes();
 
@@ -31,6 +33,7 @@ final class FormBlockTest extends TestCase {
 	}
 
 	public function test_get_unique_block_name_attribute_non_unique_mode_keeps_name(): void {
+		Functions\when( '_doing_it_wrong' )->justReturn();
 		$block = Form_Block::get_instance();
 		$block->reset_block_name_attributes();
 
@@ -40,6 +43,7 @@ final class FormBlockTest extends TestCase {
 	}
 
 	public function test_reset_block_name_attributes_clears_collisions(): void {
+		Functions\when( '_doing_it_wrong' )->justReturn();
 		$block = Form_Block::get_instance();
 		$block->reset_block_name_attributes();
 		$block->get_unique_block_name_attribute( 'email' );
@@ -49,31 +53,50 @@ final class FormBlockTest extends TestCase {
 	}
 
 	public function test_get_block_name_attribute_uses_name(): void {
-		$block = Form_Block::get_instance();
-		$block->reset_block_name_attributes();
-
-		$this->assertSame( 'field', $block->get_block_name_attribute( [ 'attrs' => [ 'name' => 'field' ] ] ) );
+		$this->assertSame( 'field', Form_Block::get_instance()->get_block_name_attribute( [ 'attrs' => [ 'name' => 'field' ] ] ) );
 	}
 
 	public function test_get_block_name_attribute_falls_back_to_label(): void {
-		$block = Form_Block::get_instance();
-		$block->reset_block_name_attributes();
-
-		$this->assertSame( 'my-label', $block->get_block_name_attribute( [ 'attrs' => [ 'label' => 'My Label' ] ] ) );
+		$this->assertSame( 'my-label', Form_Block::get_instance()->get_block_name_attribute( [ 'attrs' => [ 'label' => 'My Label' ] ] ) );
 	}
 
 	public function test_get_block_name_attribute_defaults_to_unknown(): void {
-		$block = Form_Block::get_instance();
-		$block->reset_block_name_attributes();
-
-		$this->assertSame( 'unknown', $block->get_block_name_attribute( [ 'attrs' => [] ] ) );
+		$this->assertSame( 'unknown', Form_Block::get_instance()->get_block_name_attribute( [ 'attrs' => [] ] ) );
 	}
 
 	public function test_get_block_name_attribute_wraps_field_only_data(): void {
+		$this->assertSame( 'field', Form_Block::get_instance()->get_block_name_attribute( [ 'name' => 'field' ] ) );
+	}
+
+	public function test_get_block_name_attribute_keeps_duplicate_names(): void {
+		$block = Form_Block::get_instance();
+		$block->get_block_name_attribute( [ 'name' => 'email' ] );
+
+		$this->assertSame( 'email', $block->get_block_name_attribute( [ 'name' => 'email' ] ) );
+	}
+
+	public function test_get_block_name_attribute_uniqueness_argument_is_deprecated(): void {
+		Functions\expect( '_deprecated_argument' )->twice();
+		Functions\when( '_doing_it_wrong' )->justReturn();
 		$block = Form_Block::get_instance();
 		$block->reset_block_name_attributes();
+		$block->get_block_name_attribute( [ 'name' => 'email' ], 'unique' );
 
-		$this->assertSame( 'field', $block->get_block_name_attribute( [ 'name' => 'field' ] ) );
+		$this->assertSame( 'email-2', $block->get_block_name_attribute( [ 'name' => 'email' ], 'unique' ) );
+	}
+
+	public function test_add_attributes_uses_unique_prefixed_id(): void {
+		Functions\expect( 'wp_unique_prefixed_id' )->once()->with( 'id-email-' )->andReturn( 'id-email-1' );
+		$content = '<div class="wp-block-form-block-input"><label><span class="form-block__label-content">Email</span></label><input type="email" name="email" /></div>';
+
+		$output = Form_Block::get_instance()->add_attributes( $content, [
+			'attrs' => [],
+			'blockName' => 'form-block/input',
+		] );
+
+		$this->assertStringContainsString( 'id="id-email-1"', $output );
+		$this->assertStringContainsString( 'for="id-email-1"', $output );
+		$this->assertStringContainsString( 'name="email"', $output );
 	}
 
 	public function test_set_allow_tags_ignores_non_post_context(): void {

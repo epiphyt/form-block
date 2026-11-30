@@ -176,8 +176,6 @@ final class Validation {
 	 * @return	array List of allowed name attributes
 	 */
 	private function get_allowed_names( array $form_data ): array {
-		Form_Block::get_instance()->reset_block_name_attributes();
-		
 		$allowed_names = $this->get_system_field_names();
 		$fields = $form_data['fields'];
 		
