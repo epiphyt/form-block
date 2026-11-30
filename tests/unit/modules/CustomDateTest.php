@@ -54,6 +54,31 @@ final class CustomDateTest extends TestCase {
 		$this->assertSame( '12/31/2020', Custom_Date::set_output_format( $value, 'birthday', $fields ) );
 	}
 
+	public function test_set_output_format_spaces_date_and_time_separator(): void {
+		$fields = [ [ 'name' => 'appointment', 'label' => 'Appointment', 'type' => 'datetime-local-custom' ] ];
+		$value = [ 'month' => '11', 'day' => '27', 'year' => '2026', 'hour' => '10', 'minute' => '30' ];
+
+		$this->assertSame( '11/27/2026 at 10:30', Custom_Date::set_output_format( $value, 'appointment', $fields ) );
+	}
+
+	public function test_set_output_format_formats_native_datetime_local(): void {
+		$fields = [ [ 'name' => 'appointment', 'label' => 'Appointment', 'type' => 'datetime-local' ] ];
+
+		$this->assertSame( '11/30/2026 at 16:44', Custom_Date::set_output_format( '2026-11-30T16:44', 'appointment', $fields ) );
+	}
+
+	public function test_set_output_format_formats_native_date(): void {
+		$fields = [ [ 'name' => 'birthday', 'label' => 'Birthday', 'type' => 'date' ] ];
+
+		$this->assertSame( '11/30/2026', Custom_Date::set_output_format( '2026-11-30', 'birthday', $fields ) );
+	}
+
+	public function test_set_output_format_keeps_invalid_native_value(): void {
+		$fields = [ [ 'name' => 'birthday', 'label' => 'Birthday', 'type' => 'date' ] ];
+
+		$this->assertSame( 'tomorrow', Custom_Date::set_output_format( 'tomorrow', 'birthday', $fields ) );
+	}
+
 	public function test_validate_completeness_ignores_non_custom_field(): void {
 		$errors = Custom_Date::validate_completeness( [], [ 'value' => 'x' ], [ 'type' => 'text' ] );
 

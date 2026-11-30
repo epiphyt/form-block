@@ -37,6 +37,14 @@ final class Custom_Date {
 	];
 	
 	/**
+	 * @var		array<string, string> Native date field types mapped to their custom counterpart
+	 */
+	private static array $native_field_types = [
+		'date' => 'date-custom',
+		'datetime-local' => 'datetime-local-custom',
+	];
+	
+	/**
 	 * Initialize the class.
 	 */
 	public function init(): void {
@@ -393,6 +401,29 @@ final class Custom_Date {
 	}
 	
 	/**
+	 * Get the parts of a native date or datetime-local value.
+	 * 
+	 * @param	mixed	$value Value in Y-m-d or Y-m-d\TH:i format
+	 * @return	array<string, string>|null Value parts or null if the value is invalid
+	 */
+	private static function get_native_value_parts( mixed $value ): ?array {
+		if (
+			! \is_string( $value )
+			|| ! \preg_match( '/^(\d{4,})-(\d{2})-(\d{2})(?:T(\d{2}):(\d{2}))?/', $value, $matches )
+		) {
+			return null;
+		}
+		
+		return [
+			'day' => $matches[3],
+			'hour' => $matches[4] ?? '',
+			'minute' => $matches[5] ?? '',
+			'month' => $matches[2],
+			'year' => $matches[1],
+		];
+	}
+	
+	/**
 	 * Register frontend assets.
 	 * 
 	 * @since	1.9.0
@@ -529,18 +560,36 @@ final class Custom_Date {
 	public static function set_output_format( mixed $value, string $name, array $form_fields ) { // phpcs:ignore SlevomatCodingStandard.TypeHints.ReturnTypeHint.MissingNativeTypeHint
 		$field = Field::get_by_name( $name, $form_fields );
 		
-		if ( ! isset( $field['type'] ) || ! \in_array( $field['type'], self::$field_types, true ) ) {
+		if ( ! isset( $field['type'] ) ) {
 			return $value;
 		}
 		
-		$field_order = self::get_field_order( $field['type'] );
+		$type = $field['type'];
+		
+		if ( isset( self::$native_field_types[ $type ] ) ) {
+			$parts = self::get_native_value_parts( $value );
+			
+			if ( $parts === null ) {
+				return $value;
+			}
+			
+			$type = self::$native_field_types[ $type ];
+			$value = $parts;
+		}
+		
+		if ( ! \in_array( $type, self::$field_types, true ) ) {
+			return $value;
+		}
+		
+		$field_order = self::get_field_order( $type );
 		$format_data = \array_intersect_key( self::get_field_data( $field_order ), \array_flip( $field_order ) );
 		$output = '';
 		
 		foreach ( $format_data as $format_type => $field_format ) {
 			// don't start with a separator
-			if ( ! empty( $output ) ) {
-				$output .= $field_format['separator']['before'] ?? '';
+			if ( ! empty( $output ) && ! empty( $field_format['separator']['before'] ) ) {
+				// a leading separator is a word like "at", thus needs spacing
+				$output .= ' ' . $field_format['separator']['before'] . ' ';
 			}
 			
 			if ( ! empty( $value[ $format_type ] ) && \is_string( $value[ $format_type ] ) ) {
