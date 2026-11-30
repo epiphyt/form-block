@@ -28,16 +28,14 @@ final class Field {
 	 * @return	array The field data
 	 */
 	public static function get_by_name( string $name, array $fields, string $mode = 'single' ): array {
-		Form_Block::get_instance()->reset_block_name_attributes();
 		$fields_list = [];
-		$uniqueness = $mode === 'all' ? 'non-unique' : 'unique';
 		
 		foreach ( $fields as $field ) {
 			if ( ! \is_array( $field ) ) {
 				continue;
 			}
 			
-			if ( $name !== Form_Block::get_instance()->get_block_name_attribute( $field, $uniqueness ) ) {
+			if ( $name !== Form_Block::get_instance()->get_block_name_attribute( $field ) ) {
 				continue;
 			}
 			
@@ -729,14 +727,16 @@ final class Field {
 	/**
 	 * Get the field title of a list of fields by its name.
 	 * 
+	 * @since	1.9.0 Deprecated third parameter
+	 * 
 	 * @param	string	$name The name to search for
 	 * @param	array	$fields The fields to search in
-	 * @param	bool	$reset_name_attributes Whether to reset the block name attributes
+	 * @param	bool	$reset_name_attributes Deprecated parameter
 	 * @return	string The field title or the field name, if title cannot be found
 	 */
 	public static function get_title_by_name( string $name, array $fields, bool $reset_name_attributes = true ): string {
-		if ( $reset_name_attributes ) {
-			Form_Block::get_instance()->reset_block_name_attributes();
+		if ( $reset_name_attributes !== true ) {
+			\_deprecated_argument( __METHOD__, '1.9.0' );
 		}
 		
 		foreach ( $fields as $field ) {
@@ -747,7 +747,7 @@ final class Field {
 			}
 			
 			if ( ! empty( $field['fields'] ) ) {
-				$field_title = self::get_title_by_name( $name, $field['fields'], false );
+				$field_title = self::get_title_by_name( $name, $field['fields'] );
 				
 				if ( $field_title !== $name ) {
 					return $field_title;
