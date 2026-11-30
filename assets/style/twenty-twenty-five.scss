@@ -22,7 +22,7 @@
 	:where(input[type="reset"]),
 	:where(input[type="submit"]) {
 		align-self: flex-start;
-		border-radius: 5px;
+		border-radius: 9999px;
 	}
 	
 	:where(select) {
