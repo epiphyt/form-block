@@ -6,12 +6,14 @@ use epiphyt\Form_Block\form_data\Field;
 use epiphyt\Form_Block\Form_Block;
 use epiphyt\Form_Block\modules\Custom_Date;
 use epiphyt\Form_Block\Tests\TestCase;
+use epiphyt\Form_Block\util\HTML_Tag_Processor;
 use PHPUnit\Framework\Attributes\CoversClass;
 use PHPUnit\Framework\Attributes\UsesClass;
 
 #[CoversClass( Custom_Date::class )]
 #[UsesClass( Field::class )]
 #[UsesClass( Form_Block::class )]
+#[UsesClass( HTML_Tag_Processor::class )]
 final class CustomDateTest extends TestCase {
 	public function test_get_field_data_returns_all_fields(): void {
 		$fields = Custom_Date::get_field_data();
@@ -152,6 +154,42 @@ final class CustomDateTest extends TestCase {
 		);
 
 		$this->assertSame( 0, $this->get_xpath( $markup )->query( '//div[@class="form-block__date-picker"]' )->length );
+	}
+
+	public function test_set_markup_keeps_non_custom_field_untouched(): void {
+		Functions\expect( 'wp_enqueue_script' )->never();
+		$content = '<div class="wp-block-form-block-input"><input type="text" id="id-field" name="field" placeholder="&amp;{&lt;img src=x onerror=alert(1)&gt;}"/><label for="id-field"><span class="form-block__label-content">Field</span></label></div>';
+
+		$this->assertSame( $content, Custom_Date::set_markup( $content, [ 'attrs' => [] ] ) );
+	}
+
+	public function test_set_markup_replaces_source_field_with_date_fields(): void {
+		Functions\expect( 'wp_enqueue_script' )->once()->with( 'form-block-multi-field' );
+		$content = '<div class="wp-block-form-block-input form-block__element"><input type="time-custom" class="form-block__source" id="id-time" name="time" style="color:red" required/><label class="form-block__label" for="id-time"><span class="form-block__label-content">Time &amp; date</span><span class="is-required" aria-hidden="true">*</span></label></div>';
+
+		$output = Custom_Date::set_markup( $content, [ 'attrs' => [ 'customDate' => [ 'showLabel' => true ] ] ] );
+
+		$this->assertSame(
+			'<div class="wp-block-form-block-input form-block__element has-sub-elements">'
+			. '<fieldset class="form-block__input-group"><legend><span class="form-block__label-content">Time &amp; date</span><span class="is-required" aria-hidden="true">*</span></legend>'
+			. '<div class="form-block__element is-sub-element is-type-text is-sub-type-hour"><div class="form-block__input-container"><span aria-hidden="true" class="form-block__date-custom--separator is-before">at</span><input class="form-block__source" data-max-length="2" data-type="hour" data-validate-length-range="2,2" data-validate-minmax="0,24" id="id-time-hour" max="24" min="0" name="time[hour]" style="color:red" type="number" value="" required placeholder="HH"><span aria-hidden="true" class="form-block__date-custom--separator is-after">:</span></div><label class="form-block__label is-input-label" for="id-time-hour"><span class="form-block__label-content">Hours</span></label></div>'
+			. '<div class="form-block__element is-sub-element is-type-text is-sub-type-minute"><div class="form-block__input-container"><input class="form-block__source" data-max-length="2" data-type="minute" data-validate-length-range="2,2" data-validate-minmax="0,59" id="id-time-minute" max="59" min="0" name="time[minute]" style="color:red" type="number" value="" required placeholder="MM"></div><label class="form-block__label is-input-label" for="id-time-minute"><span class="form-block__label-content">Minutes</span></label></div>'
+			. '</fieldset></div>',
+			$output
+		);
+	}
+
+	public function test_set_markup_keeps_entity_encoded_attributes_encoded(): void {
+		Functions\when( 'wp_enqueue_script' )->justReturn();
+		$payload = '&amp;{&lt;b&gt; :mrgreen: &lt;img src=x onerror=alert(1)&gt;}';
+		$content = '<div class="wp-block-form-block-input" title="' . $payload . '"><input type="date-custom" class="' . $payload . '" id="' . $payload . '" name="' . $payload . '" style="' . $payload . '"/><label><span class="form-block__label-content">&lt;img src=x onerror=alert(1)&gt;</span></label></div>';
+
+		$output = Custom_Date::set_markup( $content, [ 'attrs' => [ 'customDate' => [ 'value' => [ 'day' => '"><img src=x onerror=alert(1)>' ] ] ] ] );
+
+		$this->assertStringContainsString( 'title="' . $payload . '"', $output );
+		$this->assertStringContainsString( 'is-sub-type-day', $output );
+		$this->assertStringNotContainsString( '<img', $output );
+		$this->assertStringNotContainsString( '&{', $output );
 	}
 
 	public function test_get_date_picker_settings_uses_start_of_week(): void {

@@ -2,7 +2,7 @@
 Contributors: epiphyt, kittmedia
 Tags: form, contact form, gutenberg, block editor, accessibility
 Requires at least: 6.7
-Stable tag: 1.8.2
+Stable tag: 1.8.3
 Tested up to: 7.1
 Requires PHP: 7.4
 License: GPL2
@@ -110,6 +110,9 @@ You can report security bugs through the Patchstack Vulnerability Disclosure Pro
 
 == Changelog ==
 
+= 1.8.3 =
+* Security: Possible stored cross-site scripting via attributes of form fields
+
 = 1.8.2 =
 * Fixed: Escaping of label data in the form submission list in the backend
 
@@ -171,7 +174,7 @@ You can report security bugs through the Patchstack Vulnerability Disclosure Pro
 * Fixed: Error if no label is defined
 
 = 1.5.6 =
-* Fixed: Validating uploaded files against the file type they claim to be ([CVE-2025-54693](https://patchstack.com/database/wordpress/plugin/form-block/vulnerability/wordpress-form-block-plugin-1-5-5-arbitrary-file-upload-vulnerability))
+* Security: Validating uploaded files against the file type they claim to be ([CVE-2025-54693](https://patchstack.com/database/wordpress/plugin/form-block/vulnerability/wordpress-form-block-plugin-1-5-5-arbitrary-file-upload-vulnerability))
 
 = 1.5.5 =
 * Fixed: A cleared name value of a field now properly uses the auto-generated one to properly check for its value on form submissions

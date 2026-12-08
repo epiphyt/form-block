@@ -28,7 +28,8 @@
 		"phpunit/phpunit": "^12.5",
 		"brain/monkey": "2.*",
 		"brain/faker": "dev-master",
-		"epiphyt/coding-standard": "^1.0"
+		"epiphyt/coding-standard": "^1.0",
+		"roots/wordpress-no-content": "6.7.*"
 	},
 	"scripts": {
 		"phpcs": "phpcs -s .",

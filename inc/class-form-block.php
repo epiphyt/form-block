@@ -1,7 +1,6 @@
 <?php
 namespace epiphyt\Form_Block;
 
-use DOMDocument;
 use epiphyt\Form_Block\api\Submission;
 use epiphyt\Form_Block\block_data\Data as Block_Data_Data;
 use epiphyt\Form_Block\blocks\Block_Registry;
@@ -17,6 +16,7 @@ use epiphyt\Form_Block\modules\Disallowed_Keys;
 use epiphyt\Form_Block\modules\Flood_Control;
 use epiphyt\Form_Block\modules\Time_Honeypot;
 use epiphyt\Form_Block\submissions\Submission_Handler;
+use epiphyt\Form_Block\util\HTML_Tag_Processor;
 
 /**
  * Form Block main class.
@@ -112,142 +112,71 @@ final class Form_Block {
 	 * @return	string Updated block content
 	 */
 	public function add_attributes( string $block_content, array $block ): string {
-		$dom = new DOMDocument();
-		$element_type = \str_replace( 'form-block/', '', $block['blockName'] );
+		$tag_name = \strtoupper( \str_replace( 'form-block/', '', $block['blockName'] ) );
+		$processor = new HTML_Tag_Processor( $block_content );
+		$attributes = [];
+		$has_element = false;
 		$label = '';
-		$multiple_regex = '/<input([^>]+)\s+multiple\s*/';
-		$name_regex = '/name="(?<attribute>[^"]*)"/';
-		$type_regex = '/type="(?<attribute>[^"]*)"/';
 		
-		$dom->loadHTML(
-			'<html><meta charset="UTF-8">' . $block_content . '</html>',
-			\LIBXML_HTML_NOIMPLIED | \LIBXML_HTML_NODEFDTD
-		);
-		
-		// get label content
-		/** @var	\DOMElement $element */
-		foreach ( $dom->getElementsByTagName( 'span' ) as $element ) {
-			if ( ! \str_contains( $element->getAttribute( 'class' ), 'form-block__label-content' ) ) {
-				continue;
+		while ( $processor->next_tag() ) {
+			if ( ! $has_element && $processor->get_tag() === $tag_name ) {
+				$has_element = true;
+				$attributes = [
+					'multiple' => $processor->get_attribute( 'multiple' ) !== null,
+					'name' => (string) $processor->get_attribute( 'name' ),
+					'type' => (string) $processor->get_attribute( 'type' ),
+				];
 			}
-			
-			$label = $element->textContent; // phpcs:ignore WordPress.NamingConventions.ValidVariableName.UsedPropertyNotSnakeCase
+			else if ( $processor->get_tag() === 'SPAN' && $processor->has_class( 'form-block__label-content' ) ) {
+				$label = $processor->get_text_content();
+			}
 		}
 		
-		// get multiple attribute
-		\preg_match( $multiple_regex, $block_content, $multiple_matches );
-		// get name attribute
-		\preg_match( $name_regex, $block_content, $name_matches );
+		if ( ! $has_element ) {
+			return $block_content;
+		}
 		
 		// get type attribute only if not yet set
 		if ( empty( $block['attrs']['type'] ) ) {
-			\preg_match( $type_regex, $block_content, $type_matches );
-			
-			$block['attrs']['type'] = $type_matches['attribute'] ?? '';
+			$block['attrs']['type'] = $attributes['type'];
 		}
 		
 		$block['attrs']['label'] = $label;
-		$block['attrs']['name'] = $name_matches['attribute'] ?? '';
+		$block['attrs']['name'] = $attributes['name'];
 		$name = $this->get_block_name_attribute( $block );
 		$id = \wp_unique_prefixed_id( 'id-' . $name . '-' );
-		$value_as_array = ! empty( $multiple_matches ) && ( empty( $block['attrs']['type'] ) || $block['attrs']['type'] !== 'email' );
-		$attribute_replacement = 'name="' . \esc_attr( $name ) . ( $value_as_array ? '[]' : '' ) . '" id="' . \esc_attr( $id ) . '"';
+		$value_as_array = $tag_name === 'INPUT' && $attributes['multiple'] && ( empty( $block['attrs']['type'] ) || $block['attrs']['type'] !== 'email' );
+		$processor = new HTML_Tag_Processor( $block_content );
+		$has_element = false;
+		$is_hidden = false;
 		
-		if ( \preg_match( $name_regex, $block_content ) ) {
-			$block_content = \preg_replace( $name_regex, $attribute_replacement, $block_content );
-		}
-		else {
-			$block_content = \str_replace( '<' . $element_type, '<' . $element_type . ' ' . $attribute_replacement, $block_content );
-		}
-		
-		$block_content = \str_replace( '<label', '<label for="' . \esc_attr( $id ) . '"', $block_content );
-		
-		$dom->loadHTML(
-			'<html><meta charset="UTF-8">' . $block_content . '</html>',
-			\LIBXML_HTML_NOIMPLIED | \LIBXML_HTML_NODEFDTD
-		);
-		
-		$element = $dom->getElementById( \esc_attr( $id ) );
-		$element->setAttribute( 'class', \trim( $element->getAttribute( 'class' ) . ' form-block__source' ) );
-		
-		if (
-			! $element->hasAttribute( 'required' )
-			&& ! $element->hasAttribute( 'disabled' )
-			&& ! $element->hasAttribute( 'readonly' )
-			&& $element->getAttribute( 'type' ) !== 'checkbox'
-			&& $element->getAttribute( 'type' ) !== 'radio'
-		) {
-			$element->setAttribute( 'class', \trim( $element->getAttribute( 'class' ) . ' optional' ) );
+		while ( $processor->next_tag() ) {
+			if ( $processor->get_tag() === 'LABEL' ) {
+				$processor->set_attribute( 'for', $id );
+			}
+			else if ( ! $has_element && $processor->get_tag() === $tag_name ) {
+				$has_element = true;
+				$is_hidden = $processor->get_attribute( 'type' ) === 'hidden';
+				
+				$processor->set_attribute( 'name', $name . ( $value_as_array ? '[]' : '' ) );
+				$processor->set_attribute( 'id', $id );
+				self::set_element_attributes( $processor, $block );
+			}
 		}
 		
-		if ( $element->hasAttribute( 'autocomplete' ) && ! empty( $block['attrs']['autoCompleteSection'] ) ) {
-			$element->setAttribute( 'autocomplete', \esc_attr( $block['attrs']['autoCompleteSection'] . ' ' . $element->getAttribute( 'autocomplete' ) ) );
-		}
+		$block_content = $processor->get_updated_html();
 		
-		if ( $element->hasAttribute( 'capture' ) && empty( $element->getAttribute( 'capture' ) ) ) {
-			$element->removeAttribute( 'capture' );
-		}
-		
-		// make sure staring and ending slashes are available
-		if ( $element->hasAttribute( 'pattern' ) ) {
-			$element->setAttribute( 'pattern', '/' . \trim( $element->getAttribute( 'pattern' ) ) . '/' );
-		}
-		
-		if ( $element->hasAttribute( 'min' ) && empty( $element->getAttribute( 'min' ) ) ) {
-			$element->removeAttribute( 'min' );
-		}
-		
-		if ( $element->hasAttribute( 'max' ) && empty( $element->getAttribute( 'max' ) ) ) {
-			$element->removeAttribute( 'max' );
-		}
-		
-		if ( $element->hasAttribute( 'minlength' ) && empty( $element->getAttribute( 'minlength' ) ) ) {
-			$element->removeAttribute( 'minlength' );
-		}
-		
-		if ( $element->hasAttribute( 'maxlength' ) && empty( $element->getAttribute( 'maxlength' ) ) ) {
-			$element->removeAttribute( 'maxlength' );
-		}
-		
-		if ( $element->hasAttribute( 'min' ) || $element->hasAttribute( 'max' ) ) {
-			$value = '';
+		if ( $is_hidden ) {
+			$processor = new HTML_Tag_Processor( $block_content );
 			
-			if ( $element->hasAttribute( 'min' ) && ! empty( $element->getAttribute( 'min' ) ) ) {
-				$value .= $element->getAttribute( 'min' );
+			while ( $processor->next_tag( [ 'tag_name' => 'label' ] ) ) {
+				$processor->replace_element();
 			}
 			
-			if ( $element->hasAttribute( 'max' ) && ! empty( $element->getAttribute( 'max' ) ) ) {
-				$value .= ',' . $element->getAttribute( 'max' );
-			}
-			
-			if ( $value ) {
-				$element->setAttribute( 'data-validate-minmax', $value );
-			}
+			$block_content = $processor->get_updated_html();
 		}
 		
-		if ( $element->hasAttribute( 'minlength' ) || $element->hasAttribute( 'maxlength' ) ) {
-			$value = '';
-			
-			if ( $element->hasAttribute( 'minlength' ) && ! empty( $element->getAttribute( 'minlength' ) ) ) {
-				$value .= $element->getAttribute( 'minlength' );
-			}
-			
-			if ( $element->hasAttribute( 'maxlength' ) && ! empty( $element->getAttribute( 'maxlength' ) ) ) {
-				$value .= ',' . $element->getAttribute( 'maxlength' );
-			}
-			
-			if ( $value ) {
-				$element->setAttribute( 'data-validate-length-range', $value );
-			}
-		}
-		
-		if ( $element->getAttribute( 'type' ) === 'hidden' ) {
-			foreach ( $dom->getElementsByTagName( 'label' ) as $label ) {
-				$label->remove();
-			}
-		}
-		
-		return \str_replace( [ '<html><meta charset="UTF-8">', '</html>' ], '', $dom->saveHTML( $dom->documentElement ) ); // phpcs:ignore WordPress.NamingConventions.ValidVariableName.UsedPropertyNotSnakeCase
+		return $block_content;
 	}
 	
 	/**
@@ -597,6 +526,83 @@ final class Form_Block {
 		] );
 		
 		return $tags;
+	}
+	
+	/**
+	 * Set attributes of the matched form element.
+	 * 
+	 * @since	1.8.3
+	 * 
+	 * @param	\epiphyt\Form_Block\util\HTML_Tag_Processor	$processor Processor matching the form element
+	 * @param	array										$block Block attributes
+	 */
+	private static function set_element_attributes( HTML_Tag_Processor $processor, array $block ): void {
+		$attributes = [];
+		$html_attributes = [
+			'autocomplete',
+			'capture',
+			'disabled',
+			'max',
+			'maxlength',
+			'min',
+			'minlength',
+			'pattern',
+			'readonly',
+			'required',
+			'type',
+		];
+		
+		foreach ( $html_attributes as $name ) {
+			$value = $processor->get_attribute( $name );
+			
+			if ( $value !== null ) {
+				// boolean attributes return true
+				$attributes[ $name ] = \is_string( $value ) ? $value : '';
+			}
+		}
+		
+		$type = $attributes['type'] ?? '';
+		
+		$processor->add_class( 'form-block__source' );
+		
+		if (
+			! isset( $attributes['required'] )
+			&& ! isset( $attributes['disabled'] )
+			&& ! isset( $attributes['readonly'] )
+			&& $type !== 'checkbox'
+			&& $type !== 'radio'
+		) {
+			$processor->add_class( 'optional' );
+		}
+		
+		if ( isset( $attributes['autocomplete'] ) && ! empty( $block['attrs']['autoCompleteSection'] ) ) {
+			$processor->set_attribute( 'autocomplete', $block['attrs']['autoCompleteSection'] . ' ' . $attributes['autocomplete'] );
+		}
+		
+		// make sure staring and ending slashes are available
+		if ( isset( $attributes['pattern'] ) ) {
+			$processor->set_attribute( 'pattern', '/' . \trim( $attributes['pattern'] ) . '/' );
+		}
+		
+		foreach ( [ 'capture', 'max', 'maxlength', 'min', 'minlength' ] as $name ) {
+			if ( isset( $attributes[ $name ] ) && empty( $attributes[ $name ] ) ) {
+				$processor->remove_attribute( $name );
+				unset( $attributes[ $name ] );
+			}
+		}
+		
+		$ranges = [
+			'data-validate-length-range' => [ 'minlength', 'maxlength' ],
+			'data-validate-minmax' => [ 'min', 'max' ],
+		];
+		
+		foreach ( $ranges as $data_attribute => list( $min, $max ) ) {
+			$value = ( $attributes[ $min ] ?? '' ) . ( isset( $attributes[ $max ] ) ? ',' . $attributes[ $max ] : '' );
+			
+			if ( $value ) {
+				$processor->set_attribute( $data_attribute, $value );
+			}
+		}
 	}
 	
 	/**
