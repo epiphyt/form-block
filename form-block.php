@@ -13,7 +13,7 @@ License URI:		https://www.gnu.org/licenses/gpl-2.0.html
 Requires at least:	6.7
 Requires PHP:		7.4
 Tags:				form, blocks, block editor, email, contact form
-Tested up to:		7.1
+Tested up to:		7.2
 Text Domain:		form-block
 
 Form Block is free software: you can redistribute it and/or modify
