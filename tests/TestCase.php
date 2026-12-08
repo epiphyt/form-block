@@ -31,6 +31,8 @@ abstract class TestCase extends PHPUnit_TestCase {
 		Functions\when( 'wp_parse_args' )->alias( static function( $args, $defaults = [] ) {
 			return \array_merge( (array) $defaults, (array) $args );
 		} );
+		// used by WP_HTML_Tag_Processor::set_attribute()
+		Functions\when( 'wp_kses_uri_attributes' )->justReturn( [ 'action', 'formaction', 'href', 'src' ] );
 	}
 
 	protected function tearDown(): void {

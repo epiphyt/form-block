@@ -18,6 +18,17 @@ require_once __DIR__ . '/TestCase.php';
 \defined( 'EPI_FORM_BLOCK_URL' ) || \define( 'EPI_FORM_BLOCK_URL', 'https://example.org/wp-content/plugins/form-block/' );
 \defined( 'FORM_BLOCK_VERSION' ) || \define( 'FORM_BLOCK_VERSION', '1.8.0-dev' );
 
+// HTML API of the minimum supported WordPress version
+$wp_includes = \dirname( __DIR__ ) . '/vendor/roots/wordpress-no-content/wp-includes/';
+
+require_once $wp_includes . 'class-wp-token-map.php';
+require_once $wp_includes . 'html-api/html5-named-character-references.php';
+require_once $wp_includes . 'html-api/class-wp-html-attribute-token.php';
+require_once $wp_includes . 'html-api/class-wp-html-span.php';
+require_once $wp_includes . 'html-api/class-wp-html-text-replacement.php';
+require_once $wp_includes . 'html-api/class-wp-html-decoder.php';
+require_once $wp_includes . 'html-api/class-wp-html-tag-processor.php';
+
 /**
  * Autoload the plugin classes from inc/ (mirrors the autoloader in form-block.php).
  *
