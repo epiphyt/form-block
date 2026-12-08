@@ -43,4 +43,113 @@ final class DataTest extends TestCase {
 		$this->assertSame( 'form-block__input', $attributes['class'] );
 		$this->assertSame( 'My Label', $attributes['label'] );
 	}
+
+	public function test_get_attributes_keeps_label_encoding_and_line_breaks(): void {
+		$this->stub_strip_all_tags();
+		$html = '<input name="field"/><label><span class="form-block__label-content">R&amp;D <strong>&lt;team&gt;</strong><br>next</span><span class="is-required">*</span></label>';
+
+		$attributes = Data::get_instance()->get_attributes( $html, 'input' );
+
+		$this->assertSame( 'R&amp;D &lt;team&gt;' . \PHP_EOL . 'next', $attributes['label'] );
+	}
+
+	public function test_get_attributes_uses_libxml_values_for_boolean_attributes(): void {
+		$this->stub_strip_all_tags();
+		$html = '<input name="field" type="checkbox" checked disabled="" required/>';
+
+		$attributes = Data::get_instance()->get_attributes( $html, 'input' );
+
+		$this->assertSame( 'checked', $attributes['checked'] );
+		$this->assertSame( '', $attributes['disabled'] );
+		$this->assertSame( '', $attributes['required'] );
+	}
+
+	public function test_get_attributes_decodes_attribute_values(): void {
+		$this->stub_strip_all_tags();
+		$html = '<input name="field" placeholder="&amp;{&lt;b&gt; :mrgreen: &lt;img src=x onerror=alert(1)&gt;}"/>';
+
+		$attributes = Data::get_instance()->get_attributes( $html, 'input' );
+
+		$this->assertSame( '&{<b> :mrgreen: <img src=x onerror=alert(1)>}', $attributes['placeholder'] );
+	}
+
+	public function test_get_attributes_extracts_options_with_attributes(): void {
+		$this->stub_strip_all_tags();
+		$html = '<select name="choice" multiple><option label="First">A &amp; a</option><option>B</option><option label="Third" selected>C</option></select>'
+			. '<label><span class="form-block__label-content">Choice</span></label>';
+
+		$attributes = Data::get_instance()->get_attributes( $html, 'select' );
+
+		$this->assertSame( 'multiple', $attributes['multiple'] );
+		$this->assertSame( 'Choice', $attributes['label'] );
+		$this->assertSame(
+			[
+				[
+					'label' => 'First',
+					'value' => 'A &amp; a',
+				],
+				[
+					'label' => 'Third',
+					'selected' => 'selected',
+					'value' => 'C',
+				],
+			],
+			$attributes['options']
+		);
+	}
+
+	public function test_get_attributes_closes_unclosed_options(): void {
+		$this->stub_strip_all_tags();
+		$html = '<select name="choice"><option label="a">A<option label="b">B</select>after';
+
+		$attributes = Data::get_instance()->get_attributes( $html, 'select' );
+
+		$this->assertSame( [ 'A', 'B' ], \array_column( $attributes['options'], 'value' ) );
+	}
+
+	public function test_get_attributes_extracts_legend_of_fieldset(): void {
+		$this->stub_strip_all_tags();
+		$html = '<fieldset class="wp-block-form-block-fieldset"><legend class="legend">Personal <em>data</em></legend></fieldset>';
+
+		$attributes = Data::get_instance()->get_attributes( $html, 'fieldset' );
+
+		$this->assertSame( 'wp-block-form-block-fieldset', $attributes['class'] );
+		$this->assertSame(
+			[
+				'class' => 'legend',
+				'textContent' => 'Personal data',
+			],
+			$attributes['legend']
+		);
+	}
+
+	public function test_get_attributes_collects_text_of_nested_matching_elements(): void {
+		$this->stub_strip_all_tags();
+		$html = '<fieldset><legend class="outer">Outer <legend class="inner">inner</legend> end</legend></fieldset>';
+
+		$attributes = Data::get_instance()->get_attributes( $html, 'fieldset' );
+
+		$this->assertSame(
+			[
+				[
+					'class' => 'outer',
+					'textContent' => 'Outer inner end',
+				],
+				[
+					'class' => 'inner',
+					'textContent' => 'inner',
+				],
+			],
+			$attributes['legend']
+		);
+	}
+
+	/**
+	 * Stub wp_strip_all_tags() like WordPress does for the used values.
+	 */
+	private function stub_strip_all_tags(): void {
+		Functions\when( 'wp_strip_all_tags' )->alias( static function( $value ) {
+			return \trim( \strip_tags( (string) $value ) );
+		} );
+	}
 }
