@@ -1,6 +1,7 @@
 <?php
 namespace epiphyt\Form_Block\block_data;
 
+use epiphyt\Form_Block\form_data\Data as Form_Data;
 use WP_HTML_Tag_Processor;
 use WP_Post;
 
@@ -12,6 +13,9 @@ use WP_Post;
  * @package	epiphyt\Form_Block
  */
 final class Data {
+	// version 2 stores decoded text instead of HTML
+	private const DATA_VERSION = 2;
+	
 	// boolean attributes whose value is their name, if set without value
 	private const NAMED_BOOLEAN_ATTRIBUTES = [
 		'checked',
@@ -38,9 +42,54 @@ final class Data {
 	 * Initialize the class.
 	 */
 	public function init(): void {
+		\add_action( 'init', [ self::class, 'upgrade_data' ] );
 		\add_action( 'save_post', [ $this, 'set' ], 20, 2 );
 		\add_action( 'update_option_widget_block', [ $this, 'set_for_widget' ], 20, 2 );
 		\add_filter( 'form_block_get_data', [ $this, 'set_contextual_block_data' ], 5, 5 );
+	}
+	
+	/**
+	 * Decode text of fields, which has been stored HTML-encoded before data version 2.
+	 * 
+	 * @since	1.9.0
+	 * 
+	 * @param	mixed[]	$fields Fields data
+	 * @return	mixed[] Fields data with decoded text
+	 */
+	private static function decode_legacy_fields( array $fields ): array {
+		$entities = [
+			'&amp;' => '&',
+			'&gt;' => '>',
+			'&lt;' => '<',
+		];
+		
+		foreach ( $fields as $key => $field ) {
+			if ( ! \is_array( $field ) ) {
+				continue;
+			}
+			
+			if ( isset( $field['label'] ) && \is_string( $field['label'] ) ) {
+				$fields[ $key ]['label'] = \strtr( $field['label'], $entities );
+			}
+			
+			if ( isset( $field['legend']['textContent'] ) && \is_string( $field['legend']['textContent'] ) ) {
+				$fields[ $key ]['legend']['textContent'] = \strtr( $field['legend']['textContent'], $entities );
+			}
+			
+			if ( ! empty( $field['options'] ) && \is_array( $field['options'] ) ) {
+				foreach ( $field['options'] as $option_key => $option ) {
+					if ( isset( $option['value'] ) && \is_string( $option['value'] ) ) {
+						$fields[ $key ]['options'][ $option_key ]['value'] = \strtr( $option['value'], $entities );
+					}
+				}
+			}
+			
+			if ( ! empty( $field['fields'] ) && \is_array( $field['fields'] ) ) {
+				$fields[ $key ]['fields'] = self::decode_legacy_fields( $field['fields'] );
+			}
+		}
+		
+		return $fields;
 	}
 	
 	/**
@@ -182,7 +231,7 @@ final class Data {
 	 * @return	array List of attributes
 	 */
 	public function get_attributes( string $element, string $tag_name, string $context = '' ): array {
-		$attributes = $this->get_element_attributes( $element, $tag_name, [ 'context' => $context ] );
+		$attributes = $this->get_element_attributes( $element, $tag_name, [ 'context' => $context ] )[0] ?? [];
 		
 		if ( $tag_name === 'fieldset' ) {
 			$attributes['legend'] = $this->get_element_attributes(
@@ -191,7 +240,7 @@ final class Data {
 				[
 					'get_text_content' => true,
 				]
-			);
+			)[0] ?? [];
 		}
 		else {
 			// get label data
@@ -204,7 +253,7 @@ final class Data {
 					'get_text_content' => true,
 				]
 			);
-			$attributes['label'] = $label_attributes['textContent'] ?? '';
+			$attributes['label'] = $label_attributes[0]['textContent'] ?? '';
 		}
 		
 		// get options
@@ -218,22 +267,12 @@ final class Data {
 				]
 			);
 			
-			// check for associative keys
-			if ( \count( \array_filter( \array_keys( $option_attributes ), 'is_string' ) ) > 0 ) {
-				$option_attributes['value'] = $option_attributes['textContent'];
-				unset( $option_attributes['textContent'] );
-				$option_attributes = [ $option_attributes ];
-			}
-			else {
-				$option_attributes = \array_map( static function( $option ) {
-					$option['value'] = $option['textContent'];
-					unset( $option['textContent'] );
-					
-					return $option;
-				}, $option_attributes );
-			}
-			
-			$attributes['options'] = $option_attributes;
+			$attributes['options'] = \array_map( static function( array $option ): array {
+				$option['value'] = $option['textContent'];
+				unset( $option['textContent'] );
+				
+				return $option;
+			}, $option_attributes );
 		}
 		
 		return $attributes;
@@ -245,7 +284,7 @@ final class Data {
 	 * @param	string	$html The HTML
 	 * @param	string	$tag_name The tag name
 	 * @param	array{class_name?: string, context?: string, get_text_content?: bool}|array{}	$arguments Additional arguments
-	 * @return	array List of element's attributes
+	 * @return	array<int, array<string, string>> Attributes of all matching elements
 	 */
 	private function get_element_attributes( string $html, string $tag_name, array $arguments = [] ): array {
 		$arguments = \wp_parse_args( $arguments, [
@@ -263,8 +302,7 @@ final class Data {
 			$token_type = $processor->get_token_type();
 			
 			if ( $token_type === '#text' ) {
-				// keep the encoding of text serialized as HTML
-				$text = \str_replace( [ '&', '<', '>' ], [ '&amp;', '&lt;', '&gt;' ], $processor->get_modifiable_text() );
+				$text = $processor->get_modifiable_text();
 				
 				foreach ( \array_keys( $open_elements ) as $index ) {
 					$attributes[ $index ]['textContent'] .= $text;
@@ -321,8 +359,7 @@ final class Data {
 			$class = $element_attributes['class'] ?? '';
 			
 			if (
-				empty( $element_attributes )
-				|| ( ! empty( $arguments['class_name'] ) && \strpos( $class, $arguments['class_name'] ) === false )
+				( ! empty( $arguments['class_name'] ) && \strpos( $class, $arguments['class_name'] ) === false )
 				|| ( ! empty( $arguments['context'] ) && \strpos( $class, $arguments['context'] ) === false )
 			) {
 				continue;
@@ -339,12 +376,8 @@ final class Data {
 		
 		if ( $arguments['get_text_content'] ) {
 			foreach ( $attributes as $index => $element_attributes ) {
-				$attributes[ $index ]['textContent'] = \wp_strip_all_tags( $element_attributes['textContent'] );
+				$attributes[ $index ]['textContent'] = \trim( $element_attributes['textContent'] );
 			}
-		}
-		
-		if ( \count( $attributes ) === 1 ) {
-			$attributes = \reset( $attributes );
 		}
 		
 		return $attributes;
@@ -630,6 +663,32 @@ final class Data {
 		
 		if ( $form_ids !== $new_form_ids ) {
 			\update_option( 'form_block_form_ids', $new_form_ids );
+		}
+	}
+	
+	/**
+	 * Upgrade the stored form data to the current data version.
+	 * 
+	 * @since	1.9.0
+	 */
+	public static function upgrade_data(): void {
+		if ( (int) \get_option( 'form_block_data_version', 1 ) >= self::DATA_VERSION ) {
+			return;
+		}
+		
+		// update first to not decode twice in parallel requests
+		\update_option( 'form_block_data_version', self::DATA_VERSION );
+		
+		foreach ( Form_Data::get_form_ids() as $form_id ) {
+			$form = \get_option( 'form_block_data_' . $form_id );
+			
+			if ( ! \is_array( $form ) || empty( $form['fields'] ) || ! \is_array( $form['fields'] ) ) {
+				continue;
+			}
+			
+			$form['fields'] = self::decode_legacy_fields( $form['fields'] );
+			
+			\update_option( 'form_block_data_' . $form_id, $form );
 		}
 	}
 }
