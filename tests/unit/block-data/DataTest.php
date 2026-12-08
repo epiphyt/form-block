@@ -29,10 +29,6 @@ final class DataTest extends TestCase {
 	}
 
 	public function test_get_attributes_extracts_input_attributes_and_label(): void {
-		Functions\when( 'wp_strip_all_tags' )->alias( static function( $value ) {
-			return \trim( \strip_tags( (string) $value ) );
-		} );
-
 		$html = '<label class="form-block__label"><span class="form-block__label-content">My Label</span></label>'
 			. '<input class="form-block__input" name="field" type="text" />';
 
@@ -44,17 +40,15 @@ final class DataTest extends TestCase {
 		$this->assertSame( 'My Label', $attributes['label'] );
 	}
 
-	public function test_get_attributes_keeps_label_encoding_and_line_breaks(): void {
-		$this->stub_strip_all_tags();
+	public function test_get_attributes_decodes_label_and_keeps_line_breaks(): void {
 		$html = '<input name="field"/><label><span class="form-block__label-content">R&amp;D <strong>&lt;team&gt;</strong><br>next</span><span class="is-required">*</span></label>';
 
 		$attributes = Data::get_instance()->get_attributes( $html, 'input' );
 
-		$this->assertSame( 'R&amp;D &lt;team&gt;' . \PHP_EOL . 'next', $attributes['label'] );
+		$this->assertSame( 'R&D <team>' . \PHP_EOL . 'next', $attributes['label'] );
 	}
 
 	public function test_get_attributes_uses_libxml_values_for_boolean_attributes(): void {
-		$this->stub_strip_all_tags();
 		$html = '<input name="field" type="checkbox" checked disabled="" required/>';
 
 		$attributes = Data::get_instance()->get_attributes( $html, 'input' );
@@ -65,7 +59,6 @@ final class DataTest extends TestCase {
 	}
 
 	public function test_get_attributes_decodes_attribute_values(): void {
-		$this->stub_strip_all_tags();
 		$html = '<input name="field" placeholder="&amp;{&lt;b&gt; :mrgreen: &lt;img src=x onerror=alert(1)&gt;}"/>';
 
 		$attributes = Data::get_instance()->get_attributes( $html, 'input' );
@@ -73,8 +66,7 @@ final class DataTest extends TestCase {
 		$this->assertSame( '&{<b> :mrgreen: <img src=x onerror=alert(1)>}', $attributes['placeholder'] );
 	}
 
-	public function test_get_attributes_extracts_options_with_attributes(): void {
-		$this->stub_strip_all_tags();
+	public function test_get_attributes_extracts_all_options(): void {
 		$html = '<select name="choice" multiple><option label="First">A &amp; a</option><option>B</option><option label="Third" selected>C</option></select>'
 			. '<label><span class="form-block__label-content">Choice</span></label>';
 
@@ -86,7 +78,10 @@ final class DataTest extends TestCase {
 			[
 				[
 					'label' => 'First',
-					'value' => 'A &amp; a',
+					'value' => 'A & a',
+				],
+				[
+					'value' => 'B',
 				],
 				[
 					'label' => 'Third',
@@ -99,7 +94,6 @@ final class DataTest extends TestCase {
 	}
 
 	public function test_get_attributes_closes_unclosed_options(): void {
-		$this->stub_strip_all_tags();
 		$html = '<select name="choice"><option label="a">A<option label="b">B</select>after';
 
 		$attributes = Data::get_instance()->get_attributes( $html, 'select' );
@@ -108,7 +102,6 @@ final class DataTest extends TestCase {
 	}
 
 	public function test_get_attributes_extracts_legend_of_fieldset(): void {
-		$this->stub_strip_all_tags();
 		$html = '<fieldset class="wp-block-form-block-fieldset"><legend class="legend">Personal <em>data</em></legend></fieldset>';
 
 		$attributes = Data::get_instance()->get_attributes( $html, 'fieldset' );
@@ -124,32 +117,104 @@ final class DataTest extends TestCase {
 	}
 
 	public function test_get_attributes_collects_text_of_nested_matching_elements(): void {
-		$this->stub_strip_all_tags();
 		$html = '<fieldset><legend class="outer">Outer <legend class="inner">inner</legend> end</legend></fieldset>';
 
 		$attributes = Data::get_instance()->get_attributes( $html, 'fieldset' );
 
 		$this->assertSame(
 			[
-				[
-					'class' => 'outer',
-					'textContent' => 'Outer inner end',
-				],
-				[
-					'class' => 'inner',
-					'textContent' => 'inner',
-				],
+				'class' => 'outer',
+				'textContent' => 'Outer inner end',
 			],
 			$attributes['legend']
 		);
 	}
 
-	/**
-	 * Stub wp_strip_all_tags() like WordPress does for the used values.
-	 */
-	private function stub_strip_all_tags(): void {
-		Functions\when( 'wp_strip_all_tags' )->alias( static function( $value ) {
-			return \trim( \strip_tags( (string) $value ) );
+	public function test_get_attributes_keeps_text_resembling_tags(): void {
+		$html = '<input name="field"/><label><span class="form-block__label-content">Use &lt;b&gt; for bold</span></label>';
+
+		$attributes = Data::get_instance()->get_attributes( $html, 'input' );
+
+		$this->assertSame( 'Use <b> for bold', $attributes['label'] );
+	}
+
+	public function test_get_attributes_extracts_legend_without_attributes(): void {
+		$html = '<fieldset><legend>Personal &amp; data</legend></fieldset>';
+
+		$attributes = Data::get_instance()->get_attributes( $html, 'fieldset' );
+
+		$this->assertSame( [ 'textContent' => 'Personal & data' ], $attributes['legend'] );
+	}
+
+	public function test_get_attributes_uses_first_element(): void {
+		$html = '<input name="first"/><input name="second"/><label><span class="form-block__label-content">One</span></label><label><span class="form-block__label-content">Two</span></label>';
+
+		$attributes = Data::get_instance()->get_attributes( $html, 'input' );
+
+		$this->assertSame( 'first', $attributes['name'] );
+		$this->assertSame( 'One', $attributes['label'] );
+	}
+
+	public function test_upgrade_data_decodes_legacy_text(): void {
+		$options = [
+			'form_block_data_form-1' => [
+				'block_type' => 'form',
+				'fields' => [
+					[
+						'label' => 'R&amp;D &lt;team&gt; &amp;lt;',
+						'name' => 'rd',
+					],
+					[
+						'block_type' => 'fieldset',
+						'fields' => [
+							[
+								'label' => 'A &amp; B',
+								'options' => [
+									[
+										'label' => 'X &amp; Y',
+										'value' => 'x &amp; y',
+									],
+								],
+							],
+						],
+						'legend' => [
+							'textContent' => 'Me &amp; you',
+						],
+					],
+				],
+				'label' => 'Contact &amp; more',
+			],
+			'form_block_form_ids' => [
+				'form-1' => [ 1 ],
+			],
+		];
+		$updated = [];
+		Functions\when( 'get_option' )->alias( static fn( string $name, $default = false ) => $options[ $name ] ?? $default );
+		Functions\when( 'update_option' )->alias( static function( string $name, $value ) use ( &$updated ): bool {
+			$updated[ $name ] = $value;
+
+			return true;
 		} );
+
+		Data::upgrade_data();
+
+		$fields = $updated['form_block_data_form-1']['fields'];
+
+		$this->assertSame( 2, $updated['form_block_data_version'] );
+		$this->assertSame( 'R&D <team> &lt;', $fields[0]['label'] );
+		$this->assertSame( 'A & B', $fields[1]['fields'][0]['label'] );
+		$this->assertSame( 'X &amp; Y', $fields[1]['fields'][0]['options'][0]['label'] );
+		$this->assertSame( 'x & y', $fields[1]['fields'][0]['options'][0]['value'] );
+		$this->assertSame( 'Me & you', $fields[1]['legend']['textContent'] );
+		$this->assertSame( 'Contact &amp; more', $updated['form_block_data_form-1']['label'] );
+	}
+
+	public function test_upgrade_data_runs_only_once(): void {
+		Functions\when( 'get_option' )->alias( static fn( string $name, $default = false ) => $name === 'form_block_data_version' ? '2' : $default );
+		Functions\expect( 'update_option' )->never();
+
+		Data::upgrade_data();
+
+		$this->addToAssertionCount( 1 );
 	}
 }

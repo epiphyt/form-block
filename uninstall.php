@@ -7,6 +7,7 @@ if ( ! \defined( 'WP_UNINSTALL_PLUGIN' ) ) {
 }
 
 $GLOBALS['options'] = [
+	'form_block_data_version',
 	'form_block_disallowed_keys',
 	'form_block_flood_control_interval',
 	'form_block_form_ids',
