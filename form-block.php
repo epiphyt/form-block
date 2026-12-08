@@ -47,22 +47,6 @@ if ( ! \defined( 'EPI_FORM_BLOCK_BASE' ) ) {
 \define( 'EPI_FORM_BLOCK_URL', \plugin_dir_url( \EPI_FORM_BLOCK_FILE ) );
 \define( 'FORM_BLOCK_VERSION', '1.9.0.beta.1' );
 
-if ( ! \extension_loaded( 'dom' ) ) {
-	/**
-	 * Disable the plugin if the php-dom extension is missing.
-	 */
-	function disable_plugin(): void {
-		?>
-		<div class="notice notice-error">
-			<p><?php \esc_html_e( 'The PHP extension "Document Object Model" (php-dom) is missing. Form Block requires this extension to be installed and enabled. Please ask your hosting provider to install and enable it. Form Block disables itself now. Please re-enable it again if the extension is installed and enabled.', 'form-block' ); ?></p>
-		</div>
-		<?php
-		\deactivate_plugins( \plugin_basename( __FILE__ ) );
-	}
-	
-	\add_action( 'admin_notices', __NAMESPACE__ . '\disable_plugin' );
-}
-
 /**
  * Autoload all necessary classes.
  * 

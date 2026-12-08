@@ -1,7 +1,7 @@
 <?php
 namespace epiphyt\Form_Block\block_data;
 
-use DOMDocument;
+use WP_HTML_Tag_Processor;
 use WP_Post;
 
 /**
@@ -12,6 +12,23 @@ use WP_Post;
  * @package	epiphyt\Form_Block
  */
 final class Data {
+	// boolean attributes whose value is their name, if set without value
+	private const NAMED_BOOLEAN_ATTRIBUTES = [
+		'checked',
+		'compact',
+		'declare',
+		'defer',
+		'disabled',
+		'ismap',
+		'multiple',
+		'nohref',
+		'noresize',
+		'noshade',
+		'nowrap',
+		'readonly',
+		'selected',
+	];
+	
 	/**
 	 * @var		\epiphyt\Form_Block\block_data\Data
 	 */
@@ -165,17 +182,11 @@ final class Data {
 	 * @return	array List of attributes
 	 */
 	public function get_attributes( string $element, string $tag_name, string $context = '' ): array {
-		$dom = new DOMDocument();
-		$dom->loadHTML(
-			'<html><meta charset="UTF-8">' . $element . '</html>',
-			\LIBXML_HTML_NOIMPLIED | \LIBXML_HTML_NODEFDTD
-		);
-		
-		$attributes = $this->get_element_attributes( $dom, $tag_name, [ 'context' => $context ] );
+		$attributes = $this->get_element_attributes( $element, $tag_name, [ 'context' => $context ] );
 		
 		if ( $tag_name === 'fieldset' ) {
 			$attributes['legend'] = $this->get_element_attributes(
-				$dom,
+				$element,
 				'legend',
 				[
 					'get_text_content' => true,
@@ -185,7 +196,7 @@ final class Data {
 		else {
 			// get label data
 			$label_attributes = $this->get_element_attributes(
-				$dom,
+				$element,
 				'span',
 				[
 					'class_name' => 'form-block__label-content',
@@ -199,7 +210,7 @@ final class Data {
 		// get options
 		if ( $tag_name === 'select' ) {
 			$option_attributes = $this->get_element_attributes(
-				$dom,
+				$element,
 				'option',
 				[
 					'context' => $context,
@@ -231,63 +242,106 @@ final class Data {
 	/**
 	 * Get all attributes of an element.
 	 * 
-	 * @param	\DOMDocument	$dom The DOMDocument instance
-	 * @param	string			$tag_name The tag name
+	 * @param	string	$html The HTML
+	 * @param	string	$tag_name The tag name
 	 * @param	array{class_name?: string, context?: string, get_text_content?: bool}|array{}	$arguments Additional arguments
 	 * @return	array List of element's attributes
 	 */
-	private function get_element_attributes( DOMDocument $dom, string $tag_name, array $arguments = [] ): array {
-		$attributes = [];
+	private function get_element_attributes( string $html, string $tag_name, array $arguments = [] ): array {
 		$arguments = \wp_parse_args( $arguments, [
 			'class_name' => '',
 			'context' => '',
 			'get_text_content' => false,
 		] );
-		$iteration = 0;
+		$attributes = [];
+		// nesting depth of elements whose text content is collected, by index
+		$open_elements = [];
+		$processor = new WP_HTML_Tag_Processor( $html );
+		$tag_name = \strtoupper( $tag_name );
 		
-		// phpcs:disable WordPress.NamingConventions.ValidVariableName.UsedPropertyNotSnakeCase
-		/** @var	\DOMElement $tag */
-		foreach ( $dom->getElementsByTagName( $tag_name ) as $tag ) {
-			if ( ! $tag->hasAttributes() ) {
+		while ( $processor->next_token() ) {
+			$token_type = $processor->get_token_type();
+			
+			if ( $token_type === '#text' ) {
+				// keep the encoding of text serialized as HTML
+				$text = \str_replace( [ '&', '<', '>' ], [ '&amp;', '&lt;', '&gt;' ], $processor->get_modifiable_text() );
+				
+				foreach ( \array_keys( $open_elements ) as $index ) {
+					$attributes[ $index ]['textContent'] .= $text;
+				}
+				
 				continue;
 			}
 			
+			if ( $token_type !== '#tag' ) {
+				continue;
+			}
+			
+			$current_tag_name = $processor->get_tag();
+			$is_closer = $processor->is_tag_closer();
+			
+			if ( $current_tag_name === 'BR' ) {
+				foreach ( \array_keys( $open_elements ) as $index ) {
+					$attributes[ $index ]['textContent'] .= \PHP_EOL;
+				}
+				
+				continue;
+			}
+			
+			// options are closed implicitly by the next option or the end of the select
 			if (
-				! empty( $arguments['class_name'] )
-				&& \strpos( $tag->getAttribute( 'class' ), $arguments['class_name'] ) === false
+				$tag_name === 'OPTION'
+				&& ( ( $current_tag_name === 'OPTION' && ! $is_closer ) || ( $current_tag_name === 'SELECT' && $is_closer ) )
+			) {
+				$open_elements = [];
+			}
+			
+			if ( $current_tag_name !== $tag_name ) {
+				continue;
+			}
+			
+			if ( $is_closer ) {
+				foreach ( $open_elements as $index => $depth ) {
+					if ( $depth > 1 ) {
+						$open_elements[ $index ] = $depth - 1;
+					}
+					else {
+						unset( $open_elements[ $index ] );
+					}
+				}
+				
+				continue;
+			}
+			
+			foreach ( $open_elements as $index => $depth ) {
+				$open_elements[ $index ] = $depth + 1;
+			}
+			
+			$element_attributes = self::get_tag_attributes( $processor );
+			$class = $element_attributes['class'] ?? '';
+			
+			if (
+				empty( $element_attributes )
+				|| ( ! empty( $arguments['class_name'] ) && \strpos( $class, $arguments['class_name'] ) === false )
+				|| ( ! empty( $arguments['context'] ) && \strpos( $class, $arguments['context'] ) === false )
 			) {
 				continue;
 			}
 			
-			if (
-				! empty( $arguments['context'] )
-				&& \strpos( $tag->getAttribute( 'class' ), $arguments['context'] ) === false
-			) {
-				continue;
-			}
-			
-			foreach ( $tag->attributes as $attribute ) {
-				$attributes[ $iteration ][ $attribute->nodeName ] = $attribute->nodeValue;
-			}
+			$attributes[] = $element_attributes;
 			
 			if ( $arguments['get_text_content'] ) {
-				if ( ! isset( $attributes[ $iteration ]['textContent'] ) ) {
-					$attributes[ $iteration ]['textContent'] = '';
-				}
-				
-				// textContent removes all line breaks, so get the actual HTML
-				// of the element and store them without tags, but with line breaks
-				foreach ( $tag->childNodes as $child ) {
-					$attributes[ $iteration ]['textContent'] .= $tag->ownerDocument->saveHTML( $child );
-				}
-				
-				$attributes[ $iteration ]['textContent'] = \str_replace( [ '<br>', '<br />' ], \PHP_EOL, $attributes[ $iteration ]['textContent'] );
-				$attributes[ $iteration ]['textContent'] = \wp_strip_all_tags( $attributes[ $iteration ]['textContent'] );
+				$index = \array_key_last( $attributes );
+				$attributes[ $index ]['textContent'] = '';
+				$open_elements[ $index ] = 1;
 			}
-			
-			++$iteration;
 		}
-		// phpcs:enable WordPress.NamingConventions.ValidVariableName.UsedPropertyNotSnakeCase
+		
+		if ( $arguments['get_text_content'] ) {
+			foreach ( $attributes as $index => $element_attributes ) {
+				$attributes[ $index ]['textContent'] = \wp_strip_all_tags( $element_attributes['textContent'] );
+			}
+		}
 		
 		if ( \count( $attributes ) === 1 ) {
 			$attributes = \reset( $attributes );
@@ -340,6 +394,31 @@ final class Data {
 		}
 		
 		return self::$instance;
+	}
+	
+	/**
+	 * Get all attributes of the matched tag.
+	 * 
+	 * @param	\WP_HTML_Tag_Processor	$processor Processor matching a tag
+	 * @return	array<string, string> Decoded attribute values by name
+	 */
+	private static function get_tag_attributes( WP_HTML_Tag_Processor $processor ): array {
+		$attributes = [];
+		
+		foreach ( $processor->get_attribute_names_with_prefix( '' ) ?? [] as $name ) {
+			$value = $processor->get_attribute( $name );
+			
+			// boolean attributes without value return true
+			if ( \is_string( $value ) ) {
+				$attributes[ $name ] = $value;
+			}
+			else {
+				// keep the values libxml used for HTML 4 boolean attributes
+				$attributes[ $name ] = \in_array( $name, self::NAMED_BOOLEAN_ATTRIBUTES, true ) ? $name : '';
+			}
+		}
+		
+		return $attributes;
 	}
 	
 	/**
