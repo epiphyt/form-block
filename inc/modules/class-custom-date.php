@@ -1,9 +1,8 @@
 <?php
 namespace epiphyt\Form_Block\modules;
 
-use DOMDocument;
-use DOMXPath;
 use epiphyt\Form_Block\form_data\Field;
+use epiphyt\Form_Block\util\HTML_Tag_Processor;
 
 /**
  * Custom date module.
@@ -35,87 +34,98 @@ final class Custom_Date {
 	}
 	
 	/**
-	 * Add single date fields to an input element.
-	 * 
-	 * @param	array			$fields Fields to add
-	 * @param	\DOMDocument	$dom DOM object
-	 * @param	\DOMElement		$element DOM element object
-	 * @param	array			$field_data Data of the input field
-	 * @param	array			$block_data Data of the block
+	 * Enqueue editor assets.
 	 */
-	private static function add_date_fields( array $fields, \DOMDocument $dom, \DOMElement $element, array $field_data, array $block_data ): void {
+	public static function enqueue_editor_assets(): void {
+		\wp_localize_script( 'form-block-input-editor-script', 'formBlockInputCustomDate', self::get_field_data() );
+	}
+	
+	/**
+	 * Get an attribute string with escaped values.
+	 * 
+	 * @since	1.8.3
+	 * 
+	 * @param	array<string, bool|int|string>	$attributes Attributes, true for boolean attributes
+	 * @return	string Attribute string
+	 */
+	private static function get_attributes_markup( array $attributes ): string {
+		$markup = '';
+		
+		foreach ( $attributes as $name => $value ) {
+			$markup .= $value === true ? ' ' . $name : ' ' . $name . '="' . \esc_attr( (string) $value ) . '"';
+		}
+		
+		return $markup;
+	}
+	
+	/**
+	 * Get the markup of single date fields.
+	 * 
+	 * @since	1.8.3 Replaces add_date_fields()
+	 * 
+	 * @param	array	$fields Fields to add
+	 * @param	array	$field_data Data of the input field
+	 * @param	array	$block_data Data of the block
+	 * @return	string Date fields markup
+	 */
+	private static function get_date_fields_markup( array $fields, array $field_data, array $block_data ): string {
+		$markup = '';
+		
 		foreach ( $fields as $type => $field ) {
-			$container = $dom->createElement( 'div' );
-			$input_container = $dom->createElement( 'div' );
-			$input_node = $dom->createElement( 'input' );
+			$input_attributes = [
+				'class' => $field_data['class'],
+				'data-max-length' => $field['validation']['max-length'],
+				'data-type' => $type,
+				'data-validate-length-range' => $field['validation']['min-length'] . ',' . $field['validation']['max-length'],
+				'data-validate-minmax' => $field['validation']['min'] . ',' . $field['validation']['max'],
+				'id' => $field_data['id'] . '-' . $type,
+				'max' => $field['validation']['max'],
+				'min' => $field['validation']['min'],
+				'name' => $field_data['name'] . '[' . $type . ']',
+				'style' => $field_data['style'],
+				'type' => 'number',
+				'value' => $block_data['value'][ $type ] ?? '',
+			];
 			$label_classes = 'form-block__label is-input-label';
-			$label_content_node = $dom->createElement( 'span', $field['label'] );
-			$label_node = $dom->createElement( 'label' );
 			$separators = [];
 			
-			foreach ( $field['separator'] as $position => $value ) {
-				if ( ! empty( $value ) ) {
-					$separators[ $position ] = $dom->createElement( 'span' );
-					// each sub-field has its own label, so a separator is purely decorative
-					$separators[ $position ]->setAttribute( 'aria-hidden', 'true' );
-					$separators[ $position ]->setAttribute( 'class', 'form-block__date-custom--separator is-' . $position );
-					$separators[ $position ]->textContent = $value;
-				}
-			}
-			
-			$input_node->setAttribute( 'class', $field_data['class'] );
-			$input_node->setAttribute( 'data-max-length', $field['validation']['max-length'] );
-			$input_node->setAttribute( 'data-type', $type );
-			$input_node->setAttribute( 'data-validate-length-range', $field['validation']['min-length'] . ',' . $field['validation']['max-length'] );
-			$input_node->setAttribute( 'data-validate-minmax', $field['validation']['min'] . ',' . $field['validation']['max'] );
-			$input_node->setAttribute( 'id', $field_data['id'] . '-' . $type );
-			$input_node->setAttribute( 'max', $field['validation']['max'] );
-			$input_node->setAttribute( 'min', $field['validation']['min'] );
-			$input_node->setAttribute( 'name', $field_data['name'] . '[' . $type . ']' );
-			$input_node->setAttribute( 'style', $field_data['style'] );
-			$input_node->setAttribute( 'type', 'number' );
-			$input_node->setAttribute( 'value', $block_data['value'][ $type ] ?? '' );
-			
 			if ( $field_data['is_required'] ) {
-				$input_node->setAttribute( 'required', '' );
+				$input_attributes['required'] = true;
 			}
 			
 			if ( $block_data['showPlaceholder'] ) {
-				$input_node->setAttribute( 'placeholder', $field['placeholder'] );
+				$input_attributes['placeholder'] = $field['placeholder'];
 			}
 			
 			if ( empty( $block_data['showLabel'] ) ) {
 				$label_classes .= ' screen-reader-text';
 			}
 			
-			$container->setAttribute( 'class', 'form-block__element is-sub-element is-type-text is-sub-type-' . $type );
-			$input_container->setAttribute( 'class', 'form-block__input-container' );
-			$label_content_node->setAttribute( 'class', 'form-block__label-content' );
-			$label_node->setAttribute( 'class', $label_classes );
-			$label_node->setAttribute( 'for', $field_data['id'] . '-' . $type );
-			$label_node->appendChild( $label_content_node );
-			
-			if ( ! empty( $separators['before'] ) ) {
-				$input_container->appendChild( $separators['before'] );
+			foreach ( [ 'before', 'after' ] as $position ) {
+				$separators[ $position ] = '';
+				
+				if ( ! empty( $field['separator'][ $position ] ) ) {
+					// each sub-field has its own label, so a separator is purely decorative
+					$separators[ $position ] = '<span aria-hidden="true" class="form-block__date-custom--separator is-' . $position . '">' . \esc_html( $field['separator'][ $position ] ) . '</span>';
+				}
 			}
 			
-			$input_container->appendChild( $input_node );
-			
-			if ( ! empty( $separators['after'] ) ) {
-				$input_container->appendChild( $separators['after'] );
-			}
-			
-			$container->appendChild( $input_container );
-			$container->appendChild( $label_node );
-			$element->appendChild( $container );
+			$markup .= '<div class="form-block__element is-sub-element is-type-text is-sub-type-' . \esc_attr( $type ) . '">';
+			$markup .= '<div class="form-block__input-container">';
+			$markup .= $separators['before'];
+			$markup .= '<input' . self::get_attributes_markup( $input_attributes ) . '>';
+			$markup .= $separators['after'];
+			$markup .= '</div>';
+			$markup .= '<label' . self::get_attributes_markup( [
+				'class' => $label_classes,
+				'for' => $field_data['id'] . '-' . $type,
+			] ) . '>';
+			$markup .= '<span class="form-block__label-content">' . \esc_html( $field['label'] ) . '</span>';
+			$markup .= '</label>';
+			$markup .= '</div>';
 		}
-	}
-	
-	/**
-	 * Enqueue editor assets.
-	 */
-	public static function enqueue_editor_assets(): void {
-		\wp_localize_script( 'form-block-input-editor-script', 'formBlockInputCustomDate', self::get_field_data() );
+		
+		return $markup;
 	}
 	
 	/**
@@ -264,51 +274,44 @@ final class Custom_Date {
 	 * @return	string Updated block content
 	 */
 	public static function set_markup( string $block_content, array $block ): string {
-		$dom = new DOMDocument();
-		$dom->loadHTML(
-			'<html><meta charset="UTF-8">' . $block_content . '</html>',
-			\LIBXML_HTML_NOIMPLIED | \LIBXML_HTML_NODEFDTD
-		);
-		$xpath = new DOMXPath( $dom );
-		/** @var	\DOMElement $container_node */
-		$container_node = $xpath->query( '//div[contains(@class, "wp-block-form-block-input")]' )->item( 0 );
-		/** @var	\DOMElement $input_node */
-		$input_node = $xpath->query( '//div[contains(@class, "wp-block-form-block-input")]//input' )->item( 0 );
-		$label_node = $xpath->query( '//div[contains(@class, "wp-block-form-block-input")]//label' )->item( 0 );
-		$label_content_node = $xpath->query( '//div[contains(@class, "wp-block-form-block-input")]//span[contains(@class, "form-block__label-content")]' )->item( 0 );
+		$processor = new HTML_Tag_Processor( $block_content );
+		
+		if (
+			! $processor->next_tag( [
+				'class_name' => 'wp-block-form-block-input',
+				'tag_name' => 'div',
+			] )
+			|| ! $processor->next_tag( [ 'tag_name' => 'input' ] )
+		) {
+			return $block_content;
+		}
+		
 		$field_data = [
-			'class' => $input_node->getAttribute( 'class' ),
-			'id' => $input_node->getAttribute( 'id' ),
-			'is_required' => $input_node->hasAttribute( 'required' ) ? true : false,
-			'name' => $input_node->getAttribute( 'name' ),
-			'style' => $input_node->getAttribute( 'style' ),
-			'type' => $input_node->getAttribute( 'type' ),
+			'class' => (string) $processor->get_attribute( 'class' ),
+			'id' => (string) $processor->get_attribute( 'id' ),
+			'is_required' => $processor->get_attribute( 'required' ) !== null,
+			'name' => (string) $processor->get_attribute( 'name' ),
+			'style' => (string) $processor->get_attribute( 'style' ),
+			'type' => (string) $processor->get_attribute( 'type' ),
 		];
 		
 		if ( ! \str_ends_with( $field_data['type'], '-custom' ) ) {
 			return $block_content;
 		}
 		
-		$fieldset = $dom->createElement( 'fieldset' );
-		$legend = $dom->createElement( 'legend' );
-		$legend_content = $dom->createElement( 'span', $label_content_node->textContent ); // phpcs:ignore WordPress.NamingConventions.ValidVariableName.UsedPropertyNotSnakeCase
-		$legend_content->setAttribute( 'class', 'form-block__label-content' );
-		$legend->appendChild( $legend_content );
-		
-		if ( $field_data['is_required'] ) {
-			$required_symbol = $dom->createElement( 'span' );
-			$required_symbol->setAttribute( 'class', 'is-required' );
-			$required_symbol->setAttribute( 'aria-hidden', 'true' );
-			$required_symbol->textContent = '*'; // phpcs:ignore WordPress.NamingConventions.ValidVariableName.UsedPropertyNotSnakeCase
-			$legend->appendChild( $required_symbol );
-		}
-		
-		$fieldset->appendChild( $legend );
-		$fieldset->setAttribute( 'class', 'form-block__input-group' );
 		$order = self::get_field_order( $field_data['type'] );
 		
 		if ( empty( $order ) ) {
 			return $block_content;
+		}
+		
+		$label = '';
+		
+		while ( $processor->next_tag( [ 'tag_name' => 'span' ] ) ) {
+			if ( $processor->has_class( 'form-block__label-content' ) ) {
+				$label = $processor->get_text_content();
+				break;
+			}
 		}
 		
 		\wp_enqueue_script( 'form-block-multi-field' );
@@ -322,14 +325,33 @@ final class Custom_Date {
 				'value' => [],
 			]
 		);
+		$fieldset = '<fieldset class="form-block__input-group">';
+		$fieldset .= '<legend>';
+		$fieldset .= '<span class="form-block__label-content">' . \esc_html( $label ) . '</span>';
 		
-		self::add_date_fields( $fields, $dom, $fieldset, $field_data, $block_data );
-		$container_node->setAttribute( 'class', $container_node->getAttribute( 'class' ) . ' has-sub-elements' );
-		$input_node->parentNode->appendChild( $fieldset ); // phpcs:ignore WordPress.NamingConventions.ValidVariableName.UsedPropertyNotSnakeCase
-		$input_node->parentNode->removeChild( $input_node ); // phpcs:ignore WordPress.NamingConventions.ValidVariableName.UsedPropertyNotSnakeCase
-		$label_node->parentNode->removeChild( $label_node ); // phpcs:ignore WordPress.NamingConventions.ValidVariableName.UsedPropertyNotSnakeCase
+		if ( $field_data['is_required'] ) {
+			$fieldset .= '<span class="is-required" aria-hidden="true">*</span>';
+		}
 		
-		return \str_replace( [ '<html><meta charset="UTF-8">', '</html>' ], '', $dom->saveHTML( $dom->documentElement ) ); // phpcs:ignore WordPress.NamingConventions.ValidVariableName.UsedPropertyNotSnakeCase
+		$fieldset .= '</legend>';
+		$fieldset .= self::get_date_fields_markup( $fields, $field_data, $block_data );
+		$fieldset .= '</fieldset>';
+		
+		// only replace the source input and label to keep the remaining markup untouched
+		$processor = new HTML_Tag_Processor( $block_content );
+		$processor->next_tag( [
+			'class_name' => 'wp-block-form-block-input',
+			'tag_name' => 'div',
+		] );
+		$processor->add_class( 'has-sub-elements' );
+		$processor->next_tag( [ 'tag_name' => 'input' ] );
+		$processor->replace_element( $fieldset );
+		
+		if ( $processor->next_tag( [ 'tag_name' => 'label' ] ) ) {
+			$processor->replace_element();
+		}
+		
+		return $processor->get_updated_html();
 	}
 	
 	/**

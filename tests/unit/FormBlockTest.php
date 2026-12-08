@@ -4,11 +4,14 @@ namespace epiphyt\Form_Block\Tests;
 use Brain\Monkey\Functions;
 use epiphyt\Form_Block\form_data\Field;
 use epiphyt\Form_Block\Form_Block;
+use epiphyt\Form_Block\util\HTML_Tag_Processor;
 use PHPUnit\Framework\Attributes\CoversClass;
+use PHPUnit\Framework\Attributes\DataProvider;
 use PHPUnit\Framework\Attributes\UsesClass;
 
 #[CoversClass( Form_Block::class )]
 #[UsesClass( Field::class )]
+#[UsesClass( HTML_Tag_Processor::class )]
 final class FormBlockTest extends TestCase {
 	public function test_get_instance_returns_singleton(): void {
 		$this->assertSame( Form_Block::get_instance(), Form_Block::get_instance() );
@@ -146,5 +149,175 @@ final class FormBlockTest extends TestCase {
 		$this->assertSame( 'https://example.org/contact', Form_Block::get_instance()->get_current_request_url() );
 
 		unset( $_SERVER['REQUEST_URI'] );
+	}
+
+	/**
+	 * @return	array<string, array{0: string, 1: string}> Block name and markup
+	 */
+	public static function provide_entity_encoded_attribute_markup(): array {
+		$payload = '&amp;{&lt;b&gt; :mrgreen: &lt;img src=x onerror=alert(1)&gt;}';
+
+		return [
+			'input placeholder' => [
+				'form-block/input',
+				'<div class="wp-block-form-block-input"><input type="text" name="field" placeholder="' . $payload . '"/><label><span class="form-block__label-content">Field</span></label></div>',
+			],
+			'select title' => [
+				'form-block/select',
+				'<div class="wp-block-form-block-select"><select name="field" title="' . $payload . '"><option title="' . $payload . '">A</option></select><label><span class="form-block__label-content">Field</span></label></div>',
+			],
+			'textarea placeholder' => [
+				'form-block/textarea',
+				'<div class="wp-block-form-block-textarea"><textarea name="field" placeholder="' . $payload . '"></textarea><label><span class="form-block__label-content">Field</span></label></div>',
+			],
+		];
+	}
+
+	#[DataProvider( 'provide_entity_encoded_attribute_markup' )]
+	public function test_add_attributes_keeps_entity_encoded_attributes_encoded( string $block_name, string $content ): void {
+		Form_Block::get_instance()->reset_block_name_attributes();
+
+		$output = Form_Block::get_instance()->add_attributes( $content, [
+			'attrs' => [],
+			'blockName' => $block_name,
+		] );
+
+		$this->assertStringNotContainsString( '<img', $output );
+		$this->assertStringNotContainsString( '&{', $output );
+		$this->assertStringContainsString( '="&amp;{&lt;b&gt; :mrgreen: &lt;img src=x onerror=alert(1)&gt;}"', $output );
+	}
+
+	public function test_add_attributes_sets_name_id_and_classes(): void {
+		Form_Block::get_instance()->reset_block_name_attributes();
+		$content = '<div class="wp-block-form-block-input"><input type="email" name="email" class="custom"/><label class="form-block__label"><span class="form-block__label-content">Email</span></label></div>';
+
+		$output = Form_Block::get_instance()->add_attributes( $content, [
+			'attrs' => [],
+			'blockName' => 'form-block/input',
+		] );
+
+		$this->assertSame(
+			'<div class="wp-block-form-block-input"><input id="id-email-2" type="email" name="email" class="custom form-block__source optional"/><label for="id-email-2" class="form-block__label"><span class="form-block__label-content">Email</span></label></div>',
+			$output
+		);
+	}
+
+	public function test_add_attributes_makes_id_unique(): void {
+		Form_Block::get_instance()->reset_block_name_attributes();
+		$content = '<div><input type="text" name="field"/><label><span class="form-block__label-content">Field</span></label></div>';
+		$block = [
+			'attrs' => [],
+			'blockName' => 'form-block/input',
+		];
+		Form_Block::get_instance()->add_attributes( $content, $block );
+
+		$output = Form_Block::get_instance()->add_attributes( $content, $block );
+
+		$this->assertStringContainsString( 'id="id-field-3"', $output );
+		$this->assertStringContainsString( 'for="id-field-3"', $output );
+	}
+
+	public function test_add_attributes_appends_brackets_for_multiple_values(): void {
+		Form_Block::get_instance()->reset_block_name_attributes();
+
+		$output = Form_Block::get_instance()->add_attributes(
+			'<div><input type="file" name="files" multiple/></div>',
+			[
+				'attrs' => [],
+				'blockName' => 'form-block/input',
+			]
+		);
+
+		$this->assertStringContainsString( 'name="files[]"', $output );
+	}
+
+	public function test_add_attributes_keeps_name_for_multiple_emails(): void {
+		Form_Block::get_instance()->reset_block_name_attributes();
+
+		$output = Form_Block::get_instance()->add_attributes(
+			'<div><input type="email" name="emails" multiple/></div>',
+			[
+				'attrs' => [],
+				'blockName' => 'form-block/input',
+			]
+		);
+
+		$this->assertStringContainsString( 'name="emails"', $output );
+	}
+
+	public function test_add_attributes_adds_missing_name(): void {
+		Form_Block::get_instance()->reset_block_name_attributes();
+
+		$output = Form_Block::get_instance()->add_attributes(
+			'<div><select><option>A</option></select></div>',
+			[
+				'attrs' => [],
+				'blockName' => 'form-block/select',
+			]
+		);
+
+		$this->assertSame( '<div><select class="form-block__source optional" id="id-unknown-2" name="unknown"><option>A</option></select></div>', $output );
+	}
+
+	public function test_add_attributes_removes_label_of_hidden_field(): void {
+		Form_Block::get_instance()->reset_block_name_attributes();
+
+		$output = Form_Block::get_instance()->add_attributes(
+			'<div class="wp-block-form-block-input"><input type="hidden" name="secret" value="1"/><label class="form-block__label"><span class="form-block__label-content">Secret <strong>field</strong></span></label></div>',
+			[
+				'attrs' => [],
+				'blockName' => 'form-block/input',
+			]
+		);
+
+		$this->assertSame( '<div class="wp-block-form-block-input"><input class="form-block__source optional" id="id-secret-2" type="hidden" name="secret" value="1"/></div>', $output );
+	}
+
+	public function test_add_attributes_skips_optional_class_for_required_field(): void {
+		Form_Block::get_instance()->reset_block_name_attributes();
+
+		$output = Form_Block::get_instance()->add_attributes(
+			'<div><input type="text" name="field" required/></div>',
+			[
+				'attrs' => [],
+				'blockName' => 'form-block/input',
+			]
+		);
+
+		$this->assertStringContainsString( 'class="form-block__source"', $output );
+	}
+
+	public function test_add_attributes_sets_validation_attributes(): void {
+		Form_Block::get_instance()->reset_block_name_attributes();
+
+		$output = Form_Block::get_instance()->add_attributes(
+			'<div><input type="number" name="field" min="1" max="10" minlength="" maxlength="5" pattern=" [0-9]+ " capture=""/></div>',
+			[
+				'attrs' => [],
+				'blockName' => 'form-block/input',
+			]
+		);
+
+		$this->assertStringContainsString( 'pattern="/[0-9]+/"', $output );
+		$this->assertStringContainsString( 'data-validate-minmax="1,10"', $output );
+		$this->assertStringContainsString( 'data-validate-length-range=",5"', $output );
+		$this->assertStringNotContainsString( 'minlength=', $output );
+		$this->assertStringNotContainsString( 'capture', $output );
+	}
+
+	public function test_add_attributes_prefixes_autocomplete_section(): void {
+		Form_Block::get_instance()->reset_block_name_attributes();
+
+		$output = Form_Block::get_instance()->add_attributes(
+			'<div><input type="text" name="field" autocomplete="email"/></div>',
+			[
+				'attrs' => [
+					'autoCompleteSection' => 'section-"billing"',
+				],
+				'blockName' => 'form-block/input',
+			]
+		);
+
+		$this->assertStringContainsString( 'autocomplete="section-&quot;billing&quot; email"', $output );
 	}
 }
