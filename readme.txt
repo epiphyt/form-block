@@ -109,10 +109,10 @@ You can report security bugs through the Patchstack Vulnerability Disclosure Pro
 == Changelog ==
 
 = 1.8.3 =
-* Security: Possible stored cross-site scripting via attributes of form fields
+* Security: Possible stored cross-site scripting via attributes of form fields ([CVE-2026-147298](https://www.cve.org/CVERecord?id=CVE-2026-147298))
 
 = 1.8.2 =
-* Fixed: Escaping of label data in the form submission list in the backend
+* Security: Escaping of label data in the form submission list in the backend ([CVE-2026-104814](https://www.cve.org/CVERecord?id=CVE-2026-104814))
 
 = 1.8.1 =
 * Fixed: Announcing inline validation errors to screen readers
