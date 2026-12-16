@@ -78,6 +78,20 @@ final class Custom_Date {
 	}
 	
 	/**
+	 * Get the color classes of a class attribute.
+	 * 
+	 * @since	1.9.0
+	 * 
+	 * @param	string	$class_name Class attribute value
+	 * @return	string Space-separated color classes
+	 */
+	private static function get_color_classes( string $class_name ): string {
+		\preg_match_all( '/(?<!\S)has-\S+-color(?!\S)/', $class_name, $matches );
+		
+		return \implode( ' ', $matches[0] );
+	}
+	
+	/**
 	 * Get the markup of single date fields.
 	 * 
 	 * @since	1.8.3 Replaces add_date_fields()
@@ -108,7 +122,7 @@ final class Custom_Date {
 				'type' => 'number',
 				'value' => $block_data['value'][ $type ] ?? '',
 			];
-			$label_classes = 'form-block__label is-input-label';
+			$label_classes = \trim( 'form-block__label is-input-label ' . $field_data['label_class'] );
 			$separators = [];
 			
 			if ( $field_data['is_required'] ) {
@@ -138,10 +152,11 @@ final class Custom_Date {
 			$markup .= '<input' . self::get_attributes_markup( $input_attributes ) . '>';
 			$markup .= $separators['after'];
 			$markup .= '</div>';
-			$markup .= '<label' . self::get_attributes_markup( [
+			$markup .= '<label' . self::get_attributes_markup( \array_filter( [
 				'class' => $label_classes,
 				'for' => $field_data['id'] . '-' . $type,
-			] ) . '>';
+				'style' => $field_data['label_style'],
+			] ) ) . '>';
 			$markup .= '<span class="form-block__label-content">' . \esc_html( $field['label'] ) . '</span>';
 			$markup .= '</label>';
 			$markup .= '</div>';
@@ -490,10 +505,16 @@ final class Custom_Date {
 			return $block_content;
 		}
 		
+		$field_data['label_class'] = '';
+		$field_data['label_style'] = '';
 		$label = '';
 		
-		while ( $processor->next_tag( [ 'tag_name' => 'span' ] ) ) {
-			if ( $processor->has_class( 'form-block__label-content' ) ) {
+		while ( $processor->next_tag() ) {
+			if ( $processor->get_tag() === 'LABEL' ) {
+				$field_data['label_class'] = self::get_color_classes( (string) $processor->get_attribute( 'class' ) );
+				$field_data['label_style'] = (string) $processor->get_attribute( 'style' );
+			}
+			else if ( $processor->get_tag() === 'SPAN' && $processor->has_class( 'form-block__label-content' ) ) {
 				$label = $processor->get_text_content();
 				break;
 			}
@@ -512,7 +533,10 @@ final class Custom_Date {
 			]
 		);
 		$fieldset = '<fieldset class="form-block__input-group">';
-		$fieldset .= '<legend>';
+		$fieldset .= '<legend' . self::get_attributes_markup( \array_filter( [
+			'class' => $field_data['label_class'],
+			'style' => $field_data['label_style'],
+		] ) ) . '>';
 		$fieldset .= '<span class="form-block__label-content">' . \esc_html( $label ) . '</span>';
 		
 		if ( $field_data['is_required'] ) {

@@ -18,6 +18,7 @@ import { CustomDate, isCustomDate } from './modules/custom-date';
 import useRadioGroupVariation from './radio-group-variation';
 import useRadioOption from './radio-option';
 import FormBlockTextControl from '../components/text-control';
+import LabelColorControl, { getLabelColorProps } from '../controls/label-color';
 import { stripHtml, stripSpecialChars } from '../data/util';
 
 export default function InputEdit( props ) {
@@ -80,6 +81,7 @@ export default function InputEdit( props ) {
 	};
 	const isButton = type === 'reset' || type === 'submit';
 	const isRadioOption = useRadioOption( props );
+	const labelColorProps = getLabelColorProps( attributes );
 	const nameControlRef = useRef( null );
 
 	useRadioGroupVariation( props );
@@ -108,6 +110,10 @@ export default function InputEdit( props ) {
 				{ ...props }
 			/>
 
+			{ isAllowedAttribute( type, 'label' ) ? (
+				<LabelColorControl { ...props } />
+			) : null }
+
 			{ type === 'checkbox' || type === 'radio' ? (
 				<Flex>
 					<FlexItem>
@@ -122,7 +128,10 @@ export default function InputEdit( props ) {
 					{ isAllowedAttribute( type, 'label' ) ? (
 						<FlexBlock>
 							<RichText
-								className="form-block__label"
+								className={ clsx(
+									'form-block__label',
+									labelColorProps.className
+								) }
 								onChange={ ( newLabel ) => {
 									const oldLabel = label || '';
 
@@ -139,6 +148,7 @@ export default function InputEdit( props ) {
 									}
 								} }
 								placeholder={ __( 'Label', 'form-block' ) }
+								style={ labelColorProps.style }
 								tagName="label"
 								value={ label || '' }
 							/>
@@ -167,7 +177,10 @@ export default function InputEdit( props ) {
 							{ isAllowedAttribute( type, 'label' ) ? (
 								<FlexBlock>
 									<RichText
-										className="form-block__label"
+										className={ clsx(
+											'form-block__label',
+											labelColorProps.className
+										) }
 										onChange={ ( label ) =>
 											setAttributes( { label } )
 										}
@@ -175,6 +188,7 @@ export default function InputEdit( props ) {
 											'Label',
 											'form-block'
 										) }
+										style={ labelColorProps.style }
 										tagName="label"
 										value={ label || '' }
 									/>

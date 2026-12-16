@@ -8,6 +8,7 @@ import {
 import clsx from 'clsx';
 
 import { getAllowedAttributes } from './html-data';
+import { getLabelColorProps } from '../controls/label-color';
 
 export default function InputSave( props ) {
 	const {
@@ -19,6 +20,7 @@ export default function InputSave( props ) {
 	} );
 	const borderProps = getBorderClassesAndStyles( props.attributes );
 	const colorProps = getColorClassesAndStyles( props.attributes );
+	const labelColorProps = getLabelColorProps( props.attributes );
 	const shadowProps = getShadowClassesAndStyles( props.attributes );
 	let elementProps = {
 		name,
@@ -59,7 +61,13 @@ export default function InputSave( props ) {
 				{ ...elementProps }
 			/>
 			{ type !== 'reset' && type !== 'submit' ? (
-				<label className="form-block__label is-input-label">
+				<label
+					className={ clsx(
+						'form-block__label is-input-label',
+						labelColorProps.className
+					) }
+					style={ labelColorProps.style }
+				>
 					<RichText.Content
 						className="form-block__label-content"
 						tagName="span"

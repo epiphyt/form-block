@@ -179,6 +179,21 @@ final class CustomDateTest extends TestCase {
 		);
 	}
 
+	public function test_set_markup_applies_label_color(): void {
+		Functions\when( 'wp_enqueue_script' )->justReturn();
+		$content = \str_replace(
+			'is-input-label"',
+			'is-input-label has-text-color has-accent-1-color" style="color:#123456"',
+			$this->get_block_content( 'date-custom' )
+		);
+
+		$xpath = $this->get_xpath( Custom_Date::set_markup( $content, [ 'attrs' => [] ] ) );
+
+		$this->assertSame( 1, $xpath->query( '//legend[@class="has-text-color has-accent-1-color"][@style="color:#123456"]' )->length );
+		$this->assertSame( 3, $xpath->query( '//label[contains(@class, "form-block__label is-input-label has-text-color has-accent-1-color")][@style="color:#123456"]' )->length );
+		$this->assertSame( 0, $xpath->query( '//input[@style="color:#123456"]' )->length );
+	}
+
 	public function test_set_markup_keeps_entity_encoded_attributes_encoded(): void {
 		Functions\when( 'wp_enqueue_script' )->justReturn();
 		$payload = '&amp;{&lt;b&gt; :mrgreen: &lt;img src=x onerror=alert(1)&gt;}';

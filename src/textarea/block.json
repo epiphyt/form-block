@@ -24,6 +24,9 @@
 			"source": "attribute",
 			"type": "string"
 		},
+		"customLabelColor": {
+			"type": "string"
+		},
 		"disabled": {
 			"attribute": "disabled",
 			"selector": "textarea",
@@ -33,6 +36,9 @@
 		"label": {
 			"selector": ".form-block__label-content",
 			"source": "html",
+			"type": "string"
+		},
+		"labelColor": {
 			"type": "string"
 		},
 		"name": {

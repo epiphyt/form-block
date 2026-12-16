@@ -19,6 +19,7 @@ import { __ } from '@wordpress/i18n';
 import { error } from '@wordpress/icons';
 
 import Controls from './controls';
+import LabelColorControl, { getLabelColorProps } from '../controls/label-color';
 import { stripSpecialChars } from '../data/util';
 
 export default function TextareaEdit( props ) {
@@ -66,6 +67,7 @@ export default function TextareaEdit( props ) {
 		),
 		{}
 	);
+	const labelColorProps = getLabelColorProps( attributes );
 	const nameControlRef = useRef( null );
 	const nameAttribute = name
 		? stripSpecialChars( name, false )
@@ -74,13 +76,18 @@ export default function TextareaEdit( props ) {
 	return (
 		<div { ...blockProps }>
 			<Controls nameControlRef={ nameControlRef } { ...props } />
+			<LabelColorControl { ...props } />
 
 			<Flex align="center">
 				<FlexBlock>
 					<RichText
-						className="form-block__label"
+						className={ clsx(
+							'form-block__label',
+							labelColorProps.className
+						) }
 						onChange={ ( label ) => setAttributes( { label } ) }
 						placeholder={ __( 'Label', 'form-block' ) }
+						style={ labelColorProps.style }
 						tagName="label"
 						value={ label || '' }
 					/>

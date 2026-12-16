@@ -5,6 +5,7 @@ import { __, _x } from '@wordpress/i18n';
 import { calendar, Icon } from '@wordpress/icons';
 
 import FormBlockTextControl from '../../../components/text-control';
+import { getLabelColorProps } from '../../../controls/label-color';
 
 import './editor.scss';
 
@@ -57,6 +58,7 @@ export function CustomDate( { elementProps, ...props } ) {
 		attributes: { customDate, label, type },
 		setAttributes,
 	} = props;
+	const labelColorProps = getLabelColorProps( props.attributes );
 	const showLabel =
 		typeof customDate?.showLabel !== undefined
 			? customDate?.showLabel
@@ -143,7 +145,12 @@ export function CustomDate( { elementProps, ...props } ) {
 								elementProps={ elementProps }
 								hideLabelFromVision={ ! showLabel }
 								label={
-									formBlockInputCustomDate[ field ].label
+									<span { ...labelColorProps }>
+										{
+											formBlockInputCustomDate[ field ]
+												.label
+										}
+									</span>
 								}
 								onFieldUpdate={ {
 									field,
