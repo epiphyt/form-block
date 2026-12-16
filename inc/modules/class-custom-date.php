@@ -285,7 +285,7 @@ final class Custom_Date {
 		$fields = [
 			'day' => [
 				'label' => \__( 'Day', 'form-block' ),
-				'placeholder' => \_x( 'DD', 'date field placeholder', 'form-block' ),
+				'placeholder' => (string) \wp_date( 'd' ),
 				'separator' => [
 					'after' => \_x( '/', 'date separator', 'form-block' ),
 					'before' => '',
@@ -300,7 +300,7 @@ final class Custom_Date {
 			],
 			'hour' => [
 				'label' => \__( 'Hours', 'form-block' ),
-				'placeholder' => \_x( 'HH', 'date field placeholder', 'form-block' ),
+				'placeholder' => '12',
 				'separator' => [
 					'after' => \_x( ':', 'time separator', 'form-block' ),
 					'before' => \_x( 'at', 'date and time separator', 'form-block' ),
@@ -315,7 +315,7 @@ final class Custom_Date {
 			],
 			'minute' => [
 				'label' => \__( 'Minutes', 'form-block' ),
-				'placeholder' => \_x( 'MM', 'date field placeholder', 'form-block' ),
+				'placeholder' => '30',
 				'separator' => [
 					'after' => '',
 					'before' => '',
@@ -330,7 +330,7 @@ final class Custom_Date {
 			],
 			'month' => [
 				'label' => \__( 'Month', 'form-block' ),
-				'placeholder' => \_x( 'MM', 'date field placeholder', 'form-block' ),
+				'placeholder' => (string) \wp_date( 'm' ),
 				'separator' => [
 					'after' => \_x( '/', 'date separator', 'form-block' ),
 					'before' => '',
@@ -345,7 +345,7 @@ final class Custom_Date {
 			],
 			'week' => [
 				'label' => \__( 'Week', 'form-block' ),
-				'placeholder' => \_x( 'WK', 'date field placeholder', 'form-block' ),
+				'placeholder' => (string) \wp_date( 'W' ),
 				'separator' => [
 					'after' => \_x( '/', 'date separator', 'form-block' ),
 					'before' => '',
@@ -360,7 +360,8 @@ final class Custom_Date {
 			],
 			'year' => [
 				'label' => \__( 'Year', 'form-block' ),
-				'placeholder' => \_x( 'YYYY', 'date field placeholder', 'form-block' ),
+				// around New Year, a week can belong to a different year
+				'placeholder' => (string) \wp_date( \in_array( 'week', $order, true ) ? 'o' : 'Y' ),
 				'separator' => [
 					'after' => '',
 					'before' => '',

@@ -15,6 +15,12 @@ use PHPUnit\Framework\Attributes\UsesClass;
 #[UsesClass( Form_Block::class )]
 #[UsesClass( HTML_Tag_Processor::class )]
 final class CustomDateTest extends TestCase {
+	protected function setUp(): void {
+		parent::setUp();
+
+		$this->set_current_date( '2026-03-05' );
+	}
+
 	public function test_get_field_data_returns_all_fields(): void {
 		$fields = Custom_Date::get_field_data();
 
@@ -23,6 +29,31 @@ final class CustomDateTest extends TestCase {
 			\array_keys( $fields )
 		);
 		$this->assertSame( 31, $fields['day']['validation']['max'] );
+	}
+
+	public function test_get_field_data_uses_current_date_and_fixed_time_as_placeholder(): void {
+		$this->assertSame(
+			[
+				'day' => '05',
+				'hour' => '12',
+				'minute' => '30',
+				'month' => '03',
+				'week' => '10',
+				'year' => '2026',
+			],
+			\array_map( static fn( array $field ): string => $field['placeholder'], Custom_Date::get_field_data() )
+		);
+	}
+
+	public function test_get_field_data_uses_year_of_week_as_placeholder(): void {
+		$this->set_current_date( '2027-01-01' );
+
+		$week_fields = Custom_Date::get_field_data( [ 'week', 'year' ] );
+		$date_fields = Custom_Date::get_field_data( [ 'month', 'day', 'year' ] );
+
+		$this->assertSame( '53', $week_fields['week']['placeholder'] );
+		$this->assertSame( '2026', $week_fields['year']['placeholder'] );
+		$this->assertSame( '2027', $date_fields['year']['placeholder'] );
 	}
 
 	public function test_get_field_data_reorders_by_given_order(): void {
@@ -172,8 +203,8 @@ final class CustomDateTest extends TestCase {
 		$this->assertSame(
 			'<div class="wp-block-form-block-input form-block__element has-sub-elements">'
 			. '<fieldset class="form-block__input-group"><legend><span class="form-block__label-content">Time &amp; date</span><span class="is-required" aria-hidden="true">*</span></legend>'
-			. '<div class="form-block__element is-sub-element is-type-text is-sub-type-hour"><div class="form-block__input-container"><span aria-hidden="true" class="form-block__date-custom--separator is-before">at</span><input class="form-block__source" data-max-length="2" data-type="hour" data-validate-length-range="2,2" data-validate-minmax="0,24" id="id-time-hour" max="24" min="0" name="time[hour]" style="color:red" type="number" value="" required placeholder="HH"><span aria-hidden="true" class="form-block__date-custom--separator is-after">:</span></div><label class="form-block__label is-input-label" for="id-time-hour"><span class="form-block__label-content">Hours</span></label></div>'
-			. '<div class="form-block__element is-sub-element is-type-text is-sub-type-minute"><div class="form-block__input-container"><input class="form-block__source" data-max-length="2" data-type="minute" data-validate-length-range="2,2" data-validate-minmax="0,59" id="id-time-minute" max="59" min="0" name="time[minute]" style="color:red" type="number" value="" required placeholder="MM"></div><label class="form-block__label is-input-label" for="id-time-minute"><span class="form-block__label-content">Minutes</span></label></div>'
+			. '<div class="form-block__element is-sub-element is-type-text is-sub-type-hour"><div class="form-block__input-container"><span aria-hidden="true" class="form-block__date-custom--separator is-before">at</span><input class="form-block__source" data-max-length="2" data-type="hour" data-validate-length-range="2,2" data-validate-minmax="0,24" id="id-time-hour" max="24" min="0" name="time[hour]" style="color:red" type="number" value="" required placeholder="12"><span aria-hidden="true" class="form-block__date-custom--separator is-after">:</span></div><label class="form-block__label is-input-label" for="id-time-hour"><span class="form-block__label-content">Hours</span></label></div>'
+			. '<div class="form-block__element is-sub-element is-type-text is-sub-type-minute"><div class="form-block__input-container"><input class="form-block__source" data-max-length="2" data-type="minute" data-validate-length-range="2,2" data-validate-minmax="0,59" id="id-time-minute" max="59" min="0" name="time[minute]" style="color:red" type="number" value="" required placeholder="30"></div><label class="form-block__label is-input-label" for="id-time-minute"><span class="form-block__label-content">Minutes</span></label></div>'
 			. '</fieldset></div>',
 			$output
 		);
@@ -255,5 +286,14 @@ final class CustomDateTest extends TestCase {
 		$dom->loadHTML( '<html><meta charset="UTF-8">' . $markup . '</html>', \LIBXML_HTML_NOIMPLIED | \LIBXML_HTML_NODEFDTD );
 
 		return new \DOMXPath( $dom );
+	}
+
+	/**
+	 * Set the current date returned by wp_date().
+	 *
+	 * @param	string	$date Date in Y-m-d format
+	 */
+	private function set_current_date( string $date ): void {
+		Functions\when( 'wp_date' )->alias( static fn( string $format ): string => ( new \DateTimeImmutable( $date ) )->format( $format ) );
 	}
 }
