@@ -22,7 +22,7 @@ export default function FieldsetEdit( props ) {
 
 			<InnerBlocks
 				allowedBlocks={ ALLOWED_BLOCKS }
-				template={ [ [ 'form-block/input', { type: 'radio' } ] ] }
+				template={ [ [ 'form-block/input' ] ] }
 			/>
 		</fieldset>
 	);

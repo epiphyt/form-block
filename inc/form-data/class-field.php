@@ -750,6 +750,11 @@ final class Field {
 				$field_title = self::get_title_by_name( $name, $field['fields'] );
 				
 				if ( $field_title !== $name ) {
+					// the label is just the one of a single option
+					if ( ( $field['block_type'] ?? '' ) === 'radio-group' ) {
+						return $field['legend']['textContent'] ?? $field_title;
+					}
+					
 					return $field_title;
 				}
 			}

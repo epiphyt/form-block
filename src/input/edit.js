@@ -15,6 +15,8 @@ import clsx from 'clsx';
 import Controls from './controls';
 import { isAllowedAttribute } from './html-data';
 import { CustomDate, isCustomDate } from './modules/custom-date';
+import useRadioGroupVariation from './radio-group-variation';
+import useRadioOption from './radio-option';
 import FormBlockTextControl from '../components/text-control';
 import { stripSpecialChars } from '../data/util';
 
@@ -77,7 +79,10 @@ export default function InputEdit( props ) {
 		width,
 	};
 	const isButton = type === 'reset' || type === 'submit';
+	const isRadioOption = useRadioOption( props );
 	const nameControlRef = useRef( null );
+
+	useRadioGroupVariation( props );
 
 	blockProps.className = clsx( blockProps.className, 'is-type-' + type, {
 		'wp-block-button': isButton,
@@ -97,13 +102,19 @@ export default function InputEdit( props ) {
 
 	return (
 		<div { ...blockProps }>
-			<Controls nameControlRef={ nameControlRef } { ...props } />
+			<Controls
+				isRadioOption={ isRadioOption }
+				nameControlRef={ nameControlRef }
+				{ ...props }
+			/>
 
 			{ type === 'checkbox' || type === 'radio' ? (
 				<Flex>
 					<FlexItem>
 						<TextControl
 							onChange={ ( value ) => setAttributes( { value } ) }
+							// let the label receive the focus on insertion
+							tabIndex={ isRadioOption ? -1 : undefined }
 							{ ...elementProps }
 						/>
 					</FlexItem>
@@ -128,7 +139,8 @@ export default function InputEdit( props ) {
 						</FlexBlock>
 					) : null }
 
-					{ isAllowedAttribute( type, 'required' ) ? (
+					{ ! isRadioOption &&
+					isAllowedAttribute( type, 'required' ) ? (
 						<FlexItem>
 							<ToggleControl
 								checked={ !! required }

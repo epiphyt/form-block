@@ -42,3 +42,7 @@ export const stripSpecialChars = ( name, toLowerCase = true ) => {
 		return '';
 	} );
 };
+
+export const stripHtml = ( html ) =>
+	new window.DOMParser().parseFromString( html, 'text/html' ).body
+		.textContent;

@@ -152,16 +152,49 @@ const adjustMultiFieldErrors = ( data, announce ) => {
 };
 
 /**
+ * Get the radio group a form field belongs to.
+ *
+ * @param	{HTMLElement}	field The form field
+ * @returns	{?HTMLElement} The radio group, or null if there is none
+ */
+const getRadioGroup = ( field ) =>
+	field.type === 'radio'
+		? field.closest( '.wp-block-form-block-radio-group' )
+		: null;
+
+/**
+ * Get all form fields that are validated together with a field.
+ *
+ * @param	{HTMLElement}	field The form field
+ * @returns	{HTMLElement[]} All options of a radio group, or just the field
+ */
+const getConnectedFields = ( field ) => {
+	const radioGroup = getRadioGroup( field );
+
+	return radioGroup
+		? [ ...radioGroup.querySelectorAll( 'input[type="radio"]' ) ]
+		: [ field ];
+};
+
+/**
  * Get the visible label text of a form field.
  *
  * For a field that is part of a group (eg. a date with separate fields), the
  * label of the group is used, since the group is what the user perceives as one
- * field.
+ * field. The same applies to the legend of a radio group.
  *
  * @param	{HTMLElement}	field The form field
  * @returns	{string} The label text, or an empty string if there is none
  */
 const getFieldLabel = ( field ) => {
+	const legend = getRadioGroup( field )?.querySelector(
+		'.form-block__legend-content'
+	);
+
+	if ( legend?.textContent.trim() ) {
+		return legend.textContent.trim();
+	}
+
 	const container =
 		field.closest( '.form-block__input-group' ) ||
 		field.closest( '.form-block__element' );
@@ -178,6 +211,12 @@ const getFieldLabel = ( field ) => {
  * @returns	{?HTMLElement} The inline error element, or null if there is none
  */
 const getInlineError = ( field, parentField ) => {
+	const radioGroup = getRadioGroup( field );
+
+	if ( radioGroup ) {
+		return radioGroup.querySelector( '.inline-error' );
+	}
+
 	const fieldToExtend = parentField || field;
 
 	return (
@@ -213,7 +252,8 @@ const announceInlineError = ( field, parentField ) => {
 };
 
 const setAriaDescribedBy = ( field, parentField ) => {
-	const errorId = field.id + '__inline-error';
+	const connectedFields = getConnectedFields( field );
+	const errorId = connectedFields[ 0 ].id + '__inline-error';
 	const innerError = getInlineError( field, parentField );
 
 	// there is no error element if the field has not been marked as invalid
@@ -223,18 +263,16 @@ const setAriaDescribedBy = ( field, parentField ) => {
 
 	innerError.id = errorId;
 
-	if (
-		! field.hasAttribute( 'aria-describedby' ) ||
-		! field.getAttribute( 'aria-describedby' ).includes( errorId )
-	) {
-		field.setAttribute(
-			'aria-describedby',
-			(
-				( field.getAttribute( 'aria-describedby' ) || '' ) +
-				' ' +
-				errorId
-			).trim()
-		);
+	for ( const connectedField of connectedFields ) {
+		const describedBy =
+			connectedField.getAttribute( 'aria-describedby' ) || '';
+
+		if ( ! describedBy.includes( errorId ) ) {
+			connectedField.setAttribute(
+				'aria-describedby',
+				( describedBy + ' ' + errorId ).trim()
+			);
+		}
 	}
 };
 
@@ -261,6 +299,33 @@ const validator = new FormValidator( {
 		url: formBlockValidationData.validatorUrl,
 	},
 } );
+const { mark, unmark } = validator;
+
+// mark all options of a radio group, but add the message only to the last one
+validator.mark = function ( field, text ) {
+	const connectedFields = getConnectedFields( field );
+	const visibleFields = connectedFields.filter(
+		( connectedField ) => connectedField.clientWidth
+	);
+	const warning = mark.call( this, visibleFields.at( -1 ) || field, text );
+
+	// the validator delays adding the class as well
+	setTimeout( () => {
+		for ( const connectedField of visibleFields ) {
+			connectedField
+				.closest( '.form-block__element' )
+				?.classList.add( 'form-error' );
+		}
+	} );
+
+	return warning;
+};
+
+validator.unmark = function ( field ) {
+	for ( const connectedField of getConnectedFields( field ) ) {
+		unmark.call( this, connectedField );
+	}
+};
 
 document.addEventListener( 'DOMContentLoaded', function () {
 	const events = [ 'blur', 'change', 'input' ];
@@ -309,16 +374,16 @@ document.addEventListener( 'DOMContentLoaded', function () {
 						announceInlineError( event.target );
 					}
 
-					const container = event.target.closest(
-						'[class^="wp-block-form-block-"]'
-					);
+					for ( const field of getConnectedFields( event.target ) ) {
+						const container = field.closest(
+							'[class^="wp-block-form-block-"]'
+						);
 
-					if ( container && result.valid ) {
-						container.classList.add( 'is-valid' );
-						container.classList.remove( 'is-invalid' );
-					} else if ( container ) {
-						container.classList.remove( 'is-valid' );
-						container.classList.add( 'is-invalid' );
+						container?.classList.toggle( 'is-valid', result.valid );
+						container?.classList.toggle(
+							'is-invalid',
+							! result.valid
+						);
 					}
 				};
 
@@ -372,8 +437,18 @@ document.addEventListener( 'DOMContentLoaded', function () {
 						return;
 					} else if ( field.field.type !== 'file' ) {
 						if ( ! field.valid ) {
+							const radioGroup = getRadioGroup( field.field );
+
 							setAriaDescribedBy( field.field );
-							invalidFields.push( field );
+
+							// only count the first option of a radio group
+							if (
+								! radioGroup ||
+								! invalidGroups.has( radioGroup )
+							) {
+								invalidGroups.add( radioGroup );
+								invalidFields.push( field );
+							}
 						}
 
 						return;
@@ -477,19 +552,23 @@ document.addEventListener( 'DOMContentLoaded', function () {
 				}
 
 				for ( const invalidField of invalidFields ) {
-					if (
-						! invalidField.field.hasAttribute(
-							'data-validate-text-invalid'
-						)
-					) {
+					const field = getConnectedFields( invalidField.field ).find(
+						( connectedField ) =>
+							connectedField.hasAttribute(
+								'data-validate-text-invalid'
+							)
+					);
+
+					if ( ! field ) {
 						continue;
 					}
 
-					const block = invalidField.field.closest(
-						'.form-block__element'
-					);
+					const block =
+						getRadioGroup( field ) ||
+						field.closest( '.form-block__element' );
+					// the legend comes first in a radio group
 					const label = block.querySelector(
-						'.form-block__label-content'
+						'.form-block__legend-content, .form-block__label-content'
 					);
 					const inlineError = block.querySelector( '.inline-error' );
 
@@ -497,7 +576,7 @@ document.addEventListener( 'DOMContentLoaded', function () {
 						continue;
 					}
 
-					inlineError.textContent = invalidField.field
+					inlineError.textContent = field
 						.getAttribute( 'data-validate-text-invalid' )
 						.replace( '{field}', label.textContent );
 				}

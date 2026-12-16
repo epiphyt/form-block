@@ -108,8 +108,14 @@
 	}
 }
 
-.wp-block-form-block-fieldset {
+.wp-block-form-block-fieldset,
+.wp-block-form-block-radio-group {
 	margin: 0 0 20px;
+}
+
+// the legend already marks the whole group as required
+.wp-block-form-block-radio-group .form-block__label > .is-required {
+	display: none;
 }
 
 @keyframes loading {

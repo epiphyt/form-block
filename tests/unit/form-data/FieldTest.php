@@ -118,4 +118,19 @@ final class FieldTest extends TestCase {
 
 		$this->assertSame( '', Field::get_title_by_field( $field, $fields ) );
 	}
+
+	public function test_get_title_by_name_uses_legend_of_radio_group(): void {
+		$fields = [
+			[
+				'block_type' => 'radio-group',
+				'fields' => [
+					[ 'label' => 'Small', 'name' => 'size' ],
+					[ 'label' => 'Large', 'name' => 'size' ],
+				],
+				'legend' => [ 'textContent' => 'Size' ],
+			],
+		];
+
+		$this->assertSame( 'Size', Field::get_title_by_name( 'size', $fields ) );
+	}
 }
