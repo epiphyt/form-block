@@ -22,7 +22,7 @@ import { chevronDown, chevronUp, error, reset } from '@wordpress/icons';
 import clsx from 'clsx';
 
 import Controls from './controls';
-import LabelColorControl, { getLabelColorProps } from '../controls/label-color';
+import { getLabelColorProps } from '../controls/label-color';
 import { stripSpecialChars } from '../data/util';
 
 export default function SelectEdit( props ) {
@@ -134,7 +134,6 @@ export default function SelectEdit( props ) {
 	return (
 		<div { ...blockProps }>
 			<Controls nameControlRef={ nameControlRef } { ...props } />
-			<LabelColorControl { ...props } />
 
 			<Flex align="center">
 				<FlexBlock>

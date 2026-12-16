@@ -115,6 +115,10 @@
 			"background": true,
 			"gradients": true,
 			"text": true,
+			"__experimentalDefaultControls": {
+				"background": true,
+				"text": true
+			},
 			"__experimentalSkipSerialization": true
 		},
 		"html": false,

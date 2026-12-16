@@ -67,6 +67,11 @@
 	}
 }
 
+// join adjacent color items, WordPress 7.2+ does it by default
+.typography-block-support-panel .block-editor-color-gradient-item + .block-editor-color-gradient-item {
+	margin-top: -$grid-unit-20;
+}
+
 .form-block__help-modal {
 	max-width: 500px;
 }

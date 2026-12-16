@@ -18,7 +18,7 @@ import { CustomDate, isCustomDate } from './modules/custom-date';
 import useRadioGroupVariation from './radio-group-variation';
 import useRadioOption from './radio-option';
 import FormBlockTextControl from '../components/text-control';
-import LabelColorControl, { getLabelColorProps } from '../controls/label-color';
+import { getLabelColorProps } from '../controls/label-color';
 import { stripHtml, stripSpecialChars } from '../data/util';
 
 export default function InputEdit( props ) {
@@ -109,10 +109,6 @@ export default function InputEdit( props ) {
 				nameControlRef={ nameControlRef }
 				{ ...props }
 			/>
-
-			{ isAllowedAttribute( type, 'label' ) ? (
-				<LabelColorControl { ...props } />
-			) : null }
 
 			{ type === 'checkbox' || type === 'radio' ? (
 				<Flex>

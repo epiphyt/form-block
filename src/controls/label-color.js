@@ -6,6 +6,8 @@ import {
 	__experimentalColorGradientSettingsDropdown as ColorGradientSettingsDropdown,
 	__experimentalUseMultipleOriginColorsAndGradients as useMultipleOriginColorsAndGradients,
 } from '@wordpress/block-editor';
+import { createHigherOrderComponent } from '@wordpress/compose';
+import { addFilter } from '@wordpress/hooks';
 import { __ } from '@wordpress/i18n';
 import clsx from 'clsx';
 
@@ -32,12 +34,12 @@ export const getLabelColorProps = ( attributes ) => {
 };
 
 /**
- * Label color control within the color panel of a block.
+ * Label color control within the typography panel of a block.
  *
  * @param {Object} props Block properties
  * @return {JSX.Element|null} Label color control
  */
-export default function LabelColorControl( props ) {
+function LabelColorControl( props ) {
 	const {
 		attributes: { customLabelColor, labelColor },
 		clientId,
@@ -52,7 +54,7 @@ export default function LabelColorControl( props ) {
 	const colors = colorSettings.colors.flatMap( ( origin ) => origin.colors );
 
 	return (
-		<InspectorControls group="color">
+		<InspectorControls group="typography">
 			<ColorGradientSettingsDropdown
 				__experimentalIsRenderedInSidebar
 				panelId={ clientId }
@@ -66,7 +68,7 @@ export default function LabelColorControl( props ) {
 							customLabelColor
 						).color,
 						enableAlpha: true,
-						label: __( 'Label', 'form-block' ),
+						label: __( 'Label color', 'form-block' ),
 						onColorChange: ( newColor ) => {
 							const slug = getColorObjectByColorValue(
 								colors,
@@ -88,3 +90,32 @@ export default function LabelColorControl( props ) {
 		</InspectorControls>
 	);
 }
+
+/**
+ * Register the label color control for a block.
+ *
+ * @param {string}   blockName   Block name
+ * @param {Function} isSupported Whether the control is supported, receives the block attributes
+ */
+export const registerLabelColorControl = (
+	blockName,
+	isSupported = () => true
+) => {
+	// a filter renders it right before the core text color, which groups them
+	addFilter(
+		'editor.BlockEdit',
+		`${ blockName }/label-color`,
+		createHigherOrderComponent(
+			( BlockEdit ) => ( props ) => (
+				<>
+					{ props.name === blockName &&
+					isSupported( props.attributes ) ? (
+						<LabelColorControl { ...props } />
+					) : null }
+					<BlockEdit { ...props } />
+				</>
+			),
+			'withLabelColorControl'
+		)
+	);
+};
