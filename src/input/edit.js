@@ -18,7 +18,7 @@ import { CustomDate, isCustomDate } from './modules/custom-date';
 import useRadioGroupVariation from './radio-group-variation';
 import useRadioOption from './radio-option';
 import FormBlockTextControl from '../components/text-control';
-import { stripSpecialChars } from '../data/util';
+import { stripHtml, stripSpecialChars } from '../data/util';
 
 export default function InputEdit( props ) {
 	const { attributes, setAttributes } = props;
@@ -124,12 +124,18 @@ export default function InputEdit( props ) {
 							<RichText
 								className="form-block__label"
 								onChange={ ( newLabel ) => {
-									const oldLabel = label;
+									const oldLabel = label || '';
 
 									setAttributes( { label: newLabel } );
 
-									if ( ! value || value === oldLabel ) {
-										setAttributes( { value: newLabel } );
+									if (
+										! value ||
+										value === oldLabel ||
+										value === stripHtml( oldLabel )
+									) {
+										setAttributes( {
+											value: stripHtml( newLabel ),
+										} );
 									}
 								} }
 								placeholder={ __( 'Label', 'form-block' ) }
