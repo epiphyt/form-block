@@ -174,6 +174,24 @@ final class Data {
 							$field_data['is_reply_to'] = $block['attrs']['isReplyTo'];
 						}
 						break;
+					case 'form-block/radio-group':
+						$field_data = $this->get_attributes( $block['innerHTML'], 'fieldset' );
+						$field_data['block_type'] = 'radio-group';
+						$field_data['fields'] = $this->get( $block['innerBlocks'], [], $form_id, $context );
+						$field_data['legend'] = $this->get_element_attributes(
+							$block['innerHTML'],
+							'span',
+							[
+								'class_name' => 'form-block__legend-content',
+								'get_text_content' => true,
+							]
+						)[0] ?? [];
+						
+						// without a legend, the selected option would be missing in the output
+						if ( empty( $field_data['legend']['textContent'] ) ) {
+							$field_data['legend']['textContent'] = \__( 'Radio group', 'form-block' );
+						}
+						break;
 					case 'form-block/select':
 						$field_data = $this->get_attributes( $block['innerHTML'], 'select' );
 						$field_data['block_type'] = 'select';
@@ -573,7 +591,7 @@ final class Data {
 	 * @return	mixed[] Updated blocks form data
 	 */
 	public function set_contextual_block_data( array $data, array $block, string $form_id, array $field_data, string $context ): array {
-		$ignored_contexts = [ 'fieldset' ];
+		$ignored_contexts = [ 'fieldset', 'radio-group' ];
 		
 		/**
 		 * Filter ignored context.

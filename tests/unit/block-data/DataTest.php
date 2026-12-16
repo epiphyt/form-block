@@ -1,6 +1,7 @@
 <?php
 namespace epiphyt\Form_Block\Tests\block_data;
 
+use Brain\Monkey\Filters;
 use Brain\Monkey\Functions;
 use epiphyt\Form_Block\block_data\Data;
 use epiphyt\Form_Block\Tests\TestCase;
@@ -216,5 +217,77 @@ final class DataTest extends TestCase {
 		Data::upgrade_data();
 
 		$this->addToAssertionCount( 1 );
+	}
+
+	private function get_radio_group( string $legend = 'Size' ): array {
+		$options = [];
+
+		foreach ( [ 'small' => 'Small', 'large' => 'Large' ] as $value => $label ) {
+			$options[] = [
+				'attrs' => [],
+				'blockName' => 'form-block/input',
+				'innerBlocks' => [],
+				'innerHTML' => '<div><input name="size" type="radio" value="' . $value . '"/><label><span class="form-block__label-content">' . $label . '</span></label></div>',
+			];
+		}
+
+		return [
+			'attrs' => [ 'groupName' => 'size', 'isRequired' => true ],
+			'blockName' => 'form-block/radio-group',
+			'innerBlocks' => $options,
+			'innerHTML' => '<fieldset><legend class="form-block__legend"><span class="form-block__legend-content">' . $legend . '</span><span class="is-required">*</span></legend></fieldset>',
+		];
+	}
+
+	private function get_form_fields( array $blocks ): array {
+		Functions\when( '__' )->returnArg();
+
+		$data_instance = Data::get_instance();
+
+		Filters\expectApplied( 'form_block_get_data' )->andReturnUsing( [ $data_instance, 'set_contextual_block_data' ] );
+
+		$data = $data_instance->get( [
+			[
+				'attrs' => [ 'formId' => 'form-1' ],
+				'blockName' => 'form-block/form',
+				'innerBlocks' => $blocks,
+				'innerHTML' => '',
+			],
+		] );
+
+		return $data['form-1']['fields'];
+	}
+
+	public function test_get_groups_options_of_radio_group(): void {
+		$fields = $this->get_form_fields( [ $this->get_radio_group() ] );
+
+		$this->assertCount( 1, $fields );
+		$this->assertSame( 'radio-group', $fields[0]['block_type'] );
+		$this->assertSame( 'Size', $fields[0]['legend']['textContent'] );
+		$this->assertArrayNotHasKey( 'name', $fields[0] );
+		$this->assertArrayNotHasKey( 'required', $fields[0] );
+		$this->assertSame( [ 'Small', 'Large' ], \array_column( $fields[0]['fields'], 'label' ) );
+		$this->assertSame( [ 'size', 'size' ], \array_column( $fields[0]['fields'], 'name' ) );
+	}
+
+	public function test_get_uses_fallback_legend_of_radio_group(): void {
+		$fields = $this->get_form_fields( [ $this->get_radio_group( '' ) ] );
+
+		$this->assertSame( 'Radio group', $fields[0]['legend']['textContent'] );
+	}
+
+	public function test_get_groups_options_of_radio_group_in_fieldset(): void {
+		$fields = $this->get_form_fields( [
+			[
+				'attrs' => [],
+				'blockName' => 'form-block/fieldset',
+				'innerBlocks' => [ $this->get_radio_group() ],
+				'innerHTML' => '<fieldset><legend>Product</legend></fieldset>',
+			],
+		] );
+
+		$this->assertCount( 1, $fields );
+		$this->assertSame( 'radio-group', $fields[0]['fields'][0]['block_type'] );
+		$this->assertCount( 2, $fields[0]['fields'][0]['fields'] );
 	}
 }

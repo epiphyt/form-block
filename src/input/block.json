@@ -39,6 +39,10 @@
 			"source": "attribute",
 			"type": "boolean"
 		},
+		"isRadioGroup": {
+			"role": "local",
+			"type": "boolean"
+		},
 		"isReplyTo": {
 			"type": "boolean"
 		},
@@ -99,6 +103,10 @@
 			"type": "string"
 		}
 	},
+	"usesContext": [
+		"form-block/radio-group-name",
+		"form-block/radio-group-required"
+	],
 	"selectors": {
 		"border": ".wp-block-form-block-input input",
 		"color": ".wp-block-form-block-input input",

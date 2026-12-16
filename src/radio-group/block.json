@@ -1,0 +1,62 @@
+{
+	"$schema": "https://schemas.wp.org/wp/6.9/block.json",
+	"apiVersion": 3,
+	"name": "form-block/radio-group",
+	"title": "Radio group",
+	"category": "formatting",
+	"description": "A set of options, of which only one can be selected.",
+	"keywords": [ "radio button", "choice", "option" ],
+	"textdomain": "form-block",
+	"ancestor": [ "form-block/form" ],
+	"allowedBlocks": [ "form-block/input" ],
+	"attributes": {
+		"groupName": {
+			"default": "",
+			"type": "string"
+		},
+		"isRequired": {
+			"default": false,
+			"type": "boolean"
+		},
+		"legend": {
+			"selector": ".form-block__legend-content",
+			"source": "html",
+			"type": "string"
+		}
+	},
+	"providesContext": {
+		"form-block/radio-group-name": "groupName",
+		"form-block/radio-group-required": "isRequired"
+	},
+	"supports": {
+		"__experimentalBorder": {
+			"radius": true,
+			"color": true,
+			"width": true,
+			"style": true,
+			"__experimentalDefaultControls": {
+				"radius": true,
+				"color": true,
+				"width": true,
+				"style": true
+			}
+		},
+		"anchor": true,
+		"color": {
+			"gradients": true,
+			"text": true
+		},
+		"html": false,
+		"reusable": false,
+		"spacing": {
+			"margin": true,
+			"padding": true
+		},
+		"typography": {
+			"fontSize": true,
+			"lineHeight": true
+		}
+	},
+	"editorScript": "file:./index.js",
+	"editorStyle": [ "file:./index.css" ]
+}

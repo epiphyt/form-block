@@ -20,6 +20,7 @@ import { autoAssign } from '../data/autocomplete/auto-assign';
 export default function Controls( props ) {
 	const {
 		attributes: { autoComplete, name, label, type },
+		isRadioOption,
 		nameControlRef,
 		setAttributes,
 	} = props;
@@ -254,27 +255,33 @@ export default function Controls( props ) {
 	return (
 		<InspectorControls>
 			<PanelBody>
-				<TextControl
-					help={
-						! name
-							? __(
-									'The name is auto-generated from the label.',
-									'form-block'
-							  )
-							: __(
-									'The name has been set manually.',
-									'form-block'
-							  )
-					}
-					label={ _x( 'Name', 'HTML attribute name', 'form-block' ) }
-					onChange={ ( name ) =>
-						setAttributes( {
-							name: stripSpecialChars( name, false ),
-						} )
-					}
-					ref={ nameControlRef }
-					value={ nameAttribute }
-				/>
+				{ ! isRadioOption ? (
+					<TextControl
+						help={
+							! name
+								? __(
+										'The name is auto-generated from the label.',
+										'form-block'
+								  )
+								: __(
+										'The name has been set manually.',
+										'form-block'
+								  )
+						}
+						label={ _x(
+							'Name',
+							'HTML attribute name',
+							'form-block'
+						) }
+						onChange={ ( name ) =>
+							setAttributes( {
+								name: stripSpecialChars( name, false ),
+							} )
+						}
+						ref={ nameControlRef }
+						value={ nameAttribute }
+					/>
+				) : null }
 				{ controls.map( ( control, index ) =>
 					getControl( control, type, index )
 				) }
