@@ -59,10 +59,20 @@ final class File {
 	/**
 	 * Get the file directory and URL.
 	 * 
+	 * @since	1.9.0 Added parameter $form_id
+	 * 
+	 * @param	string	$form_id Form ID to get the directory for its files
 	 * @return	string[] Thumbnail directory and URL
 	 */
-	public static function get_directory(): array {
-		return Form_Block::get_upload_directory( 'files' );
+	public static function get_directory( string $form_id = '' ): array {
+		// also protects the parent directory of all forms from direct listing
+		$directory = Form_Block::get_upload_directory( 'files' );
+		
+		if ( $form_id === '' ) {
+			return $directory;
+		}
+		
+		return Form_Block::get_upload_directory( 'files/' . \sanitize_file_name( $form_id ) );
 	}
 	
 	/**
@@ -267,7 +277,7 @@ final class File {
 			}
 			
 			$filename = self::set_hashed_filename( $file['name'] );
-			$new_path = self::get_directory()['base_dir'] . '/' . $filename;
+			$new_path = self::get_directory( $form_id )['base_dir'] . '/' . $filename;
 			
 			// only record the file once it is actually in place
 			if ( ! $wp_filesystem->move( $file['path'], $new_path ) ) {
