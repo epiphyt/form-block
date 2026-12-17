@@ -12,6 +12,7 @@ use epiphyt\Form_Block\form_data\Data as Form_Data_Data;
 use epiphyt\Form_Block\form_data\Field;
 use epiphyt\Form_Block\form_data\File;
 use epiphyt\Form_Block\modules\Custom_Date;
+use epiphyt\Form_Block\modules\Data_List;
 use epiphyt\Form_Block\modules\Disallowed_Keys;
 use epiphyt\Form_Block\modules\Flood_Control;
 use epiphyt\Form_Block\modules\Time_Honeypot;
@@ -52,6 +53,7 @@ final class Form_Block {
 	 */
 	public array $modules = [
 		Custom_Date::class,
+		Data_List::class,
 		Disallowed_Keys::class,
 		Flood_Control::class,
 		Time_Honeypot::class,
@@ -459,6 +461,7 @@ final class Form_Block {
 		}
 		
 		$global_attributes = self::get_global_attributes();
+		$tags['datalist'] = $global_attributes;
 		$tags['form'] = \array_merge( $global_attributes, [
 			'accept' => true,
 			'accept-charset' => true,
@@ -471,6 +474,7 @@ final class Form_Block {
 		$tags['input'] = \array_merge( $global_attributes, [
 			'autocomplete' => true,
 			'disabled' => true,
+			'list' => true,
 			'max' => true,
 			'maxlength' => true,
 			'min' => true,

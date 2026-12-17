@@ -36,6 +36,9 @@
 		"customLabelColor": {
 			"type": "string"
 		},
+		"dataList": {
+			"type": "string"
+		},
 		"disabled": {
 			"attribute": "disabled",
 			"selector": "input",

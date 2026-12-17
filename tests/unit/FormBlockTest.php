@@ -135,6 +135,8 @@ final class FormBlockTest extends TestCase {
 		$tags = Form_Block::get_instance()->set_allow_tags( [], 'post' );
 
 		$this->assertArrayHasKey( 'enctype', $tags['form'] );
+		$this->assertArrayHasKey( 'id', $tags['datalist'] );
+		$this->assertArrayHasKey( 'list', $tags['input'] );
 		$this->assertArrayHasKey( 'required', $tags['input'] );
 		$this->assertArrayHasKey( 'for', $tags['label'] );
 		// the select block uses the label attribute for custom option labels

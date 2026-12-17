@@ -2,6 +2,7 @@ import { InspectorControls } from '@wordpress/block-editor';
 import {
 	PanelBody,
 	SelectControl,
+	TextareaControl,
 	TextControl,
 	ToggleControl,
 } from '@wordpress/components';
@@ -49,6 +50,10 @@ export default function Controls( props ) {
 		},
 		{
 			attributeName: 'pattern',
+			attributes: {},
+		},
+		{
+			attributeName: 'dataList',
 			attributes: {},
 		},
 		{
@@ -186,6 +191,34 @@ export default function Controls( props ) {
 							props.attributes[ attributeName ],
 							attributes
 						) }
+					/>
+				);
+			case 'textarea':
+				return (
+					<TextareaControl
+						className="form-block__block-control"
+						help={ help || null }
+						key={ key }
+						label={ getLabel(
+							attributeName,
+							isHelpOpen,
+							setIsHelpOpen
+						) }
+						onChange={ ( newValue ) =>
+							updateValue(
+								getSanitizedAttributeValue(
+									newValue,
+									attributes
+								),
+								attributeName
+							)
+						}
+						value={
+							getSanitizedAttributeValue(
+								props.attributes[ attributeName ],
+								attributes
+							) || ''
+						}
 					/>
 				);
 			case 'toggle':

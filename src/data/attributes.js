@@ -37,6 +37,18 @@ export const attributes = applyFilters( 'formBlock.data.attributes', {
 	customDate: {
 		controlType: 'custom-date',
 	},
+	dataList: {
+		controlType: 'textarea',
+		description: __(
+			'A list of values that are suggested to the user while filling out the field. Other values can still be entered. Add one value per line.',
+			'form-block'
+		),
+		label: _x( 'Data list', 'HTML attribute name', 'form-block' ),
+		linkOverride: __(
+			'https://developer.mozilla.org/en-US/docs/Web/HTML/Reference/Elements/datalist',
+			'form-block'
+		),
+	},
 	disabled: {
 		controlType: 'toggle',
 		description: __(
