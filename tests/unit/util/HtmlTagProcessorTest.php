@@ -47,4 +47,19 @@ final class HtmlTagProcessorTest extends TestCase {
 		$this->assertFalse( $processor->replace_element() );
 		$this->assertSame( $html, $processor->get_updated_html() );
 	}
+
+	public function test_insert_after_tag_inserts_html(): void {
+		$processor = new HTML_Tag_Processor( '<p><input><b>A</b></p>' );
+		$processor->next_tag( 'input' );
+		$processor->set_attribute( 'id', 'a' );
+
+		$this->assertTrue( $processor->insert_after_tag( '<i>B</i>' ) );
+		$this->assertSame( '<p><input id="a"><i>B</i><b>A</b></p>', $processor->get_updated_html() );
+	}
+
+	public function test_insert_after_tag_requires_matched_tag(): void {
+		$processor = new HTML_Tag_Processor( '<p></p>' );
+
+		$this->assertFalse( $processor->insert_after_tag( '<i>B</i>' ) );
+	}
 }

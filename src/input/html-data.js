@@ -31,6 +31,7 @@ export const types = applyFilters( 'formBlock.input.htmlTypes', {
 		allowedAttributes: [
 			'autoComplete',
 			'autoCompleteSection',
+			'dataList',
 			'disabled',
 			'label',
 		],
@@ -41,6 +42,7 @@ export const types = applyFilters( 'formBlock.input.htmlTypes', {
 		allowedAttributes: [
 			'autoComplete',
 			'autoCompleteSection',
+			'dataList',
 			'disabled',
 			'label',
 			'max',
@@ -77,6 +79,7 @@ export const types = applyFilters( 'formBlock.input.htmlTypes', {
 		allowedAttributes: [
 			'autoComplete',
 			'autoCompleteSection',
+			'dataList',
 			'disabled',
 			'label',
 			'max',
@@ -113,6 +116,7 @@ export const types = applyFilters( 'formBlock.input.htmlTypes', {
 		allowedAttributes: [
 			'autoComplete',
 			'autoCompleteSection',
+			'dataList',
 			'disabled',
 			'isReplyTo',
 			'label',
@@ -179,6 +183,7 @@ export const types = applyFilters( 'formBlock.input.htmlTypes', {
 		allowedAttributes: [
 			'autoComplete',
 			'autoCompleteSection',
+			'dataList',
 			'disabled',
 			'label',
 			'max',
@@ -212,6 +217,7 @@ export const types = applyFilters( 'formBlock.input.htmlTypes', {
 		allowedAttributes: [
 			'autoComplete',
 			'autoCompleteSection',
+			'dataList',
 			'disabled',
 			'label',
 			'max',
@@ -260,6 +266,7 @@ export const types = applyFilters( 'formBlock.input.htmlTypes', {
 		allowedAttributes: [
 			'autoComplete',
 			'autoCompleteSection',
+			'dataList',
 			'disabled',
 			'label',
 			'max',
@@ -284,6 +291,7 @@ export const types = applyFilters( 'formBlock.input.htmlTypes', {
 		allowedAttributes: [
 			'autoComplete',
 			'autoCompleteSection',
+			'dataList',
 			'dirname',
 			'disabled',
 			'label',
@@ -311,6 +319,7 @@ export const types = applyFilters( 'formBlock.input.htmlTypes', {
 		allowedAttributes: [
 			'autoComplete',
 			'autoCompleteSection',
+			'dataList',
 			'disabled',
 			'label',
 			'maxLength',
@@ -329,6 +338,7 @@ export const types = applyFilters( 'formBlock.input.htmlTypes', {
 		allowedAttributes: [
 			'autoComplete',
 			'autoCompleteSection',
+			'dataList',
 			'dirname',
 			'disabled',
 			'label',
@@ -348,6 +358,7 @@ export const types = applyFilters( 'formBlock.input.htmlTypes', {
 		allowedAttributes: [
 			'autoComplete',
 			'autoCompleteSection',
+			'dataList',
 			'disabled',
 			'label',
 			'max',
@@ -381,6 +392,7 @@ export const types = applyFilters( 'formBlock.input.htmlTypes', {
 		allowedAttributes: [
 			'autoComplete',
 			'autoCompleteSection',
+			'dataList',
 			'disabled',
 			'label',
 			'maxLength',
@@ -402,6 +414,7 @@ export const types = applyFilters( 'formBlock.input.htmlTypes', {
 		allowedAttributes: [
 			'autoComplete',
 			'autoCompleteSection',
+			'dataList',
 			'disabled',
 			'label',
 			'max',

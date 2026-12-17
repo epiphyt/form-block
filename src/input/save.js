@@ -29,7 +29,8 @@ export default function InputSave( props ) {
 	const isButton = type === 'reset' || type === 'submit';
 
 	for ( const allowedAttribute of allowedAttributes ) {
-		if ( allowedAttribute === 'label' ) {
+		// the data list is rendered server-side
+		if ( allowedAttribute === 'dataList' || allowedAttribute === 'label' ) {
 			continue;
 		}
 
