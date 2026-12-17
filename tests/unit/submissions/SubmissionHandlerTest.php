@@ -122,4 +122,16 @@ final class SubmissionHandlerTest extends TestCase {
 		$this->assertSame( [ 'recent' => [] ], $stored['form_block_local_file_map'] );
 		$this->assertSame( [ $submissions[1] ], \array_values( $stored['form_block_submissions_form-1'] ) );
 	}
+
+	public function test_delete_submission_keeps_keys_of_remaining_submissions(): void {
+		$submissions = [ $this->make_submission(), $this->make_submission(), $this->make_submission() ];
+		$stored = $this->stub_stored_options( [
+			'form_block_form_ids' => [ 'form-1' => [ 1 ] ],
+			'form_block_submissions_form-1' => $submissions,
+		] );
+
+		$this->assertTrue( Submission_Handler::delete_submission( 'form-1', 0 ) );
+		$this->assertTrue( Submission_Handler::delete_submission( 'form-1', 1 ) );
+		$this->assertSame( [ 2 => $submissions[2] ], $stored['form_block_submissions_form-1'] );
+	}
 }

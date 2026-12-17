@@ -190,7 +190,8 @@ final class Submission_Handler {
 			return \delete_option( self::OPTION_KEY_PREFIX . '_' . $form_id );
 		}
 		
-		return \update_option( self::OPTION_KEY_PREFIX . '_' . $form_id, \array_values( $form_submissions ), false );
+		// keep the keys, since they identify the submissions in an already opened list
+		return \update_option( self::OPTION_KEY_PREFIX . '_' . $form_id, $form_submissions, false );
 	}
 	
 	/**
