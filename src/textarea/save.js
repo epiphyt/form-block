@@ -7,6 +7,7 @@ import {
 } from '@wordpress/block-editor';
 import clsx from 'clsx';
 
+import { getFieldSizingClassName } from '../controls/field-sizing';
 import { getLabelColorProps } from '../controls/label-color';
 
 export default function TextareaSave( props ) {
@@ -34,7 +35,10 @@ export default function TextareaSave( props ) {
 	const labelColorProps = getLabelColorProps( props.attributes );
 	const shadowProps = getShadowClassesAndStyles( props.attributes );
 	const blockProps = useBlockProps.save( {
-		className: 'form-block__element',
+		className: clsx(
+			'form-block__element',
+			getFieldSizingClassName( props.attributes )
+		),
 	} );
 	const elementProps = {
 		autoComplete,

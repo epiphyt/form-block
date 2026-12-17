@@ -45,6 +45,9 @@
 			"source": "attribute",
 			"type": "boolean"
 		},
+		"fieldSizing": {
+			"type": "boolean"
+		},
 		"isRadioGroup": {
 			"role": "local",
 			"type": "boolean"

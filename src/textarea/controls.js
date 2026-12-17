@@ -7,12 +7,14 @@ import {
 	TextControl,
 	ToggleControl,
 	Tooltip,
+	__experimentalToolsPanelItem as ToolsPanelItem,
 } from '@wordpress/components';
 import { useState } from '@wordpress/element';
 import { applyFilters } from '@wordpress/hooks';
 import { __, _x, sprintf } from '@wordpress/i18n';
 import { help } from '@wordpress/icons';
 
+import FieldSizingControl from '../controls/field-sizing';
 import {
 	attributes as textareaAttributes,
 	getAttributeHelp,
@@ -20,10 +22,12 @@ import {
 import Autocomplete from '../data/autocomplete/control';
 import { getSanitizedAttributeValue, stripSpecialChars } from '../data/util';
 import { autoAssign } from '../data/autocomplete/auto-assign';
+import meta from './block.json';
 
 export default function Controls( props ) {
 	const {
-		attributes: { autoComplete, label, name },
+		attributes: { autoComplete, fieldSizing, label, name },
+		clientId,
 		nameControlRef,
 		setAttributes,
 	} = props;
@@ -43,6 +47,7 @@ export default function Controls( props ) {
 					inputType: 'number',
 					type: 'text',
 				},
+				group: 'dimensions',
 			},
 			{
 				attributeName: 'disabled',
@@ -62,6 +67,7 @@ export default function Controls( props ) {
 					inputType: 'number',
 					type: 'text',
 				},
+				group: 'dimensions',
 			},
 			{
 				attributeName: 'spellCheck',
@@ -74,6 +80,7 @@ export default function Controls( props ) {
 				attributes: {
 					type: 'select',
 				},
+				group: 'dimensions',
 			},
 		],
 		props.attributes
@@ -245,37 +252,86 @@ export default function Controls( props ) {
 		nameAttribute,
 	} );
 
+	const getDimensionsControl = ( control ) => {
+		const { attributeName } = control;
+		const defaultValue = meta.attributes[ attributeName ]?.default;
+		const value = props.attributes[ attributeName ];
+
+		return (
+			<ToolsPanelItem
+				hasValue={ () =>
+					!! value && String( value ) !== String( defaultValue )
+				}
+				isShownByDefault
+				key={ attributeName }
+				label={
+					control.attributes.label ||
+					textareaAttributes[ attributeName ].label
+				}
+				onDeselect={ () => updateValue( defaultValue, attributeName ) }
+				panelId={ clientId }
+				resetAllFilter={ () => ( {
+					[ attributeName ]: defaultValue,
+				} ) }
+			>
+				{ getControl( control ) }
+			</ToolsPanelItem>
+		);
+	};
+
 	return (
-		<InspectorControls>
-			<PanelBody>
-				<TextControl
-					help={
-						! name
-							? __(
-									'The name is auto-generated from the label.',
-									'form-block'
-							  )
-							: __(
-									'The name has been set manually.',
-									'form-block'
-							  )
-					}
-					label={ _x( 'Name', 'HTML attribute name', 'form-block' ) }
-					onChange={ ( name ) =>
-						setAttributes( {
-							name: stripSpecialChars( name, false ),
-						} )
-					}
-					ref={ nameControlRef }
-					value={ nameAttribute }
-				/>
-				{ controls.map( ( control, index ) =>
-					getControl( control, index )
-				) }
-				{ React.isValidElement( formBlockControls )
-					? formBlockControls
-					: null }
-			</PanelBody>
-		</InspectorControls>
+		<>
+			<InspectorControls>
+				<PanelBody>
+					<TextControl
+						help={
+							! name
+								? __(
+										'The name is auto-generated from the label.',
+										'form-block'
+								  )
+								: __(
+										'The name has been set manually.',
+										'form-block'
+								  )
+						}
+						label={ _x(
+							'Name',
+							'HTML attribute name',
+							'form-block'
+						) }
+						onChange={ ( name ) =>
+							setAttributes( {
+								name: stripSpecialChars( name, false ),
+							} )
+						}
+						ref={ nameControlRef }
+						value={ nameAttribute }
+					/>
+					{ controls
+						.filter( ( { group } ) => group !== 'dimensions' )
+						.map( ( control, index ) =>
+							getControl( control, index )
+						) }
+					{ React.isValidElement( formBlockControls )
+						? formBlockControls
+						: null }
+				</PanelBody>
+			</InspectorControls>
+			<InspectorControls group="dimensions">
+				<FieldSizingControl { ...props } />
+				{ controls
+					.filter(
+						( { attributeName, group } ) =>
+							group === 'dimensions' &&
+							// browsers ignore them if the content defines the size
+							! (
+								fieldSizing &&
+								[ 'cols', 'rows' ].includes( attributeName )
+							)
+					)
+					.map( getDimensionsControl ) }
+			</InspectorControls>
+		</>
 	);
 }

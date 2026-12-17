@@ -19,6 +19,7 @@ import { __ } from '@wordpress/i18n';
 import { error } from '@wordpress/icons';
 
 import Controls from './controls';
+import { getFieldSizingClassName } from '../controls/field-sizing';
 import { getLabelColorProps } from '../controls/label-color';
 import { stripSpecialChars } from '../data/util';
 
@@ -41,7 +42,9 @@ export default function TextareaEdit( props ) {
 		value,
 		wrap,
 	} = attributes;
-	const blockProps = useBlockProps();
+	const blockProps = useBlockProps( {
+		className: getFieldSizingClassName( attributes ),
+	} );
 	const borderProps = useBorderProps( attributes );
 	const colorProps = useColorProps( attributes );
 	const shadowProps = useShadowProps( attributes );

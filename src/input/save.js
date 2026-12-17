@@ -7,7 +7,8 @@ import {
 } from '@wordpress/block-editor';
 import clsx from 'clsx';
 
-import { getAllowedAttributes } from './html-data';
+import { getAllowedAttributes, isAllowedAttribute } from './html-data';
+import { getFieldSizingClassName } from '../controls/field-sizing';
 import { getLabelColorProps } from '../controls/label-color';
 
 export default function InputSave( props ) {
@@ -29,17 +30,25 @@ export default function InputSave( props ) {
 	const isButton = type === 'reset' || type === 'submit';
 
 	for ( const allowedAttribute of allowedAttributes ) {
-		// the data list is rendered server-side
-		if ( allowedAttribute === 'dataList' || allowedAttribute === 'label' ) {
+		// these are no attributes of the input itself
+		if (
+			[ 'dataList', 'fieldSizing', 'label' ].includes( allowedAttribute )
+		) {
 			continue;
 		}
 
 		elementProps[ allowedAttribute ] = props.attributes[ allowedAttribute ];
 	}
 
-	blockProps.className = clsx( blockProps.className, 'is-type-' + type, {
-		'wp-block-button': isButton,
-	} );
+	blockProps.className = clsx(
+		blockProps.className,
+		'is-type-' + type,
+		isAllowedAttribute( type, 'fieldSizing' ) &&
+			getFieldSizingClassName( props.attributes ),
+		{
+			'wp-block-button': isButton,
+		}
+	);
 
 	elementProps.className = clsx(
 		borderProps.className,

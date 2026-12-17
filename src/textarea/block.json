@@ -33,6 +33,9 @@
 			"source": "attribute",
 			"type": "boolean"
 		},
+		"fieldSizing": {
+			"type": "boolean"
+		},
 		"label": {
 			"selector": ".form-block__label-content",
 			"source": "html",

@@ -27,6 +27,29 @@
 		margin-bottom: 0;
 	}
 	
+	&.has-field-sizing-content {
+		@supports (field-sizing: content) {
+			.components-select-control__input,
+			.components-text-control__input,
+			.components-textarea-control__input {
+				field-sizing: content;
+			}
+			
+			.components-select-control__input,
+			.components-text-control__input {
+				max-width: 100%;
+				min-width: min(5em, 100%); // keep empty fields usable
+				width: auto;
+			}
+			
+			// shrink the border and the icon of the select as well
+			.components-select-control .components-input-control__container.components-input-control__container {
+				align-self: flex-start;
+				width: auto;
+			}
+		}
+	}
+	
 	.form-block__label-content {
 		&.rich-text {
 			display: block;
