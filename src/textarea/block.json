@@ -90,7 +90,7 @@
 		"wrap": {
 			"attribute": "wrap",
 			"selector": "textarea",
-			"source": "text",
+			"source": "attribute",
 			"type": "string"
 		}
 	},
