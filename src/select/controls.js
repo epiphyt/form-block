@@ -12,6 +12,7 @@ import { applyFilters } from '@wordpress/hooks';
 import { __, _x, sprintf } from '@wordpress/i18n';
 import { help } from '@wordpress/icons';
 
+import FieldSizingControl from '../controls/field-sizing';
 import {
 	attributes as selectAttributes,
 	getAttributeHelp,
@@ -193,36 +194,45 @@ export default function Controls( props ) {
 	} );
 
 	return (
-		<InspectorControls>
-			<PanelBody>
-				<TextControl
-					help={
-						! name
-							? __(
-									'The name is auto-generated from the label.',
-									'form-block'
-							  )
-							: __(
-									'The name has been set manually.',
-									'form-block'
-							  )
-					}
-					label={ _x( 'Name', 'HTML attribute name', 'form-block' ) }
-					onChange={ ( name ) =>
-						setAttributes( {
-							name: stripSpecialChars( name, false ),
-						} )
-					}
-					ref={ nameControlRef }
-					value={ nameAttribute }
-				/>
-				{ controls.map( ( control, index ) =>
-					getControl( control, index )
-				) }
-				{ React.isValidElement( formBlockControls )
-					? formBlockControls
-					: null }
-			</PanelBody>
-		</InspectorControls>
+		<>
+			<InspectorControls>
+				<PanelBody>
+					<TextControl
+						help={
+							! name
+								? __(
+										'The name is auto-generated from the label.',
+										'form-block'
+								  )
+								: __(
+										'The name has been set manually.',
+										'form-block'
+								  )
+						}
+						label={ _x(
+							'Name',
+							'HTML attribute name',
+							'form-block'
+						) }
+						onChange={ ( name ) =>
+							setAttributes( {
+								name: stripSpecialChars( name, false ),
+							} )
+						}
+						ref={ nameControlRef }
+						value={ nameAttribute }
+					/>
+					{ controls.map( ( control, index ) =>
+						getControl( control, index )
+					) }
+					{ React.isValidElement( formBlockControls )
+						? formBlockControls
+						: null }
+				</PanelBody>
+			</InspectorControls>
+			<InspectorControls group="dimensions">
+				<FieldSizingControl { ...props } />
+			</InspectorControls>
+		</>
 	);
 }

@@ -18,6 +18,7 @@ import { CustomDate, isCustomDate } from './modules/custom-date';
 import useRadioGroupVariation from './radio-group-variation';
 import useRadioOption from './radio-option';
 import FormBlockTextControl from '../components/text-control';
+import { getFieldSizingClassName } from '../controls/field-sizing';
 import { getLabelColorProps } from '../controls/label-color';
 import { stripHtml, stripSpecialChars } from '../data/util';
 
@@ -86,9 +87,15 @@ export default function InputEdit( props ) {
 
 	useRadioGroupVariation( props );
 
-	blockProps.className = clsx( blockProps.className, 'is-type-' + type, {
-		'wp-block-button': isButton,
-	} );
+	blockProps.className = clsx(
+		blockProps.className,
+		'is-type-' + type,
+		isAllowedAttribute( type, 'fieldSizing' ) &&
+			getFieldSizingClassName( attributes ),
+		{
+			'wp-block-button': isButton,
+		}
+	);
 
 	if ( type === 'hidden' ) {
 		elementProps.help = __(

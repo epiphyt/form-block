@@ -7,6 +7,7 @@ import {
 } from '@wordpress/block-editor';
 import clsx from 'clsx';
 
+import { getFieldSizingClassName } from '../controls/field-sizing';
 import { getLabelColorProps } from '../controls/label-color';
 
 export default function SelectSave( props ) {
@@ -23,7 +24,10 @@ export default function SelectSave( props ) {
 		},
 	} = props;
 	const blockProps = useBlockProps.save( {
-		className: 'form-block__element',
+		className: clsx(
+			'form-block__element',
+			getFieldSizingClassName( props.attributes )
+		),
 	} );
 	const borderProps = getBorderClassesAndStyles( props.attributes );
 	const colorProps = getColorClassesAndStyles( props.attributes );

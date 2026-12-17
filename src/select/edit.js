@@ -22,6 +22,7 @@ import { chevronDown, chevronUp, error, reset } from '@wordpress/icons';
 import clsx from 'clsx';
 
 import Controls from './controls';
+import { getFieldSizingClassName } from '../controls/field-sizing';
 import { getLabelColorProps } from '../controls/label-color';
 import { stripSpecialChars } from '../data/util';
 
@@ -38,7 +39,9 @@ export default function SelectEdit( props ) {
 		size,
 		value,
 	} = attributes;
-	const blockProps = useBlockProps();
+	const blockProps = useBlockProps( {
+		className: getFieldSizingClassName( attributes ),
+	} );
 	const borderProps = useBorderProps( attributes );
 	const colorProps = useColorProps( attributes );
 	const shadowProps = useShadowProps( attributes );

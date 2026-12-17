@@ -10,6 +10,7 @@ import { useState } from '@wordpress/element';
 import { addFilter, applyFilters } from '@wordpress/hooks';
 import { __, _x } from '@wordpress/i18n';
 
+import FieldSizingControl from '../controls/field-sizing';
 import { getLabel } from '../controls/label';
 import { attributes as inputAttributes } from '../data/attributes';
 import Autocomplete from '../data/autocomplete/control';
@@ -286,42 +287,49 @@ export default function Controls( props ) {
 	} );
 
 	return (
-		<InspectorControls>
-			<PanelBody>
-				{ ! isRadioOption ? (
-					<TextControl
-						help={
-							! name
-								? __(
-										'The name is auto-generated from the label.',
-										'form-block'
-								  )
-								: __(
-										'The name has been set manually.',
-										'form-block'
-								  )
-						}
-						label={ _x(
-							'Name',
-							'HTML attribute name',
-							'form-block'
-						) }
-						onChange={ ( name ) =>
-							setAttributes( {
-								name: stripSpecialChars( name, false ),
-							} )
-						}
-						ref={ nameControlRef }
-						value={ nameAttribute }
-					/>
-				) : null }
-				{ controls.map( ( control, index ) =>
-					getControl( control, type, index )
-				) }
-				{ React.isValidElement( formBlockControls )
-					? formBlockControls
-					: null }
-			</PanelBody>
-		</InspectorControls>
+		<>
+			<InspectorControls>
+				<PanelBody>
+					{ ! isRadioOption ? (
+						<TextControl
+							help={
+								! name
+									? __(
+											'The name is auto-generated from the label.',
+											'form-block'
+									  )
+									: __(
+											'The name has been set manually.',
+											'form-block'
+									  )
+							}
+							label={ _x(
+								'Name',
+								'HTML attribute name',
+								'form-block'
+							) }
+							onChange={ ( name ) =>
+								setAttributes( {
+									name: stripSpecialChars( name, false ),
+								} )
+							}
+							ref={ nameControlRef }
+							value={ nameAttribute }
+						/>
+					) : null }
+					{ controls.map( ( control, index ) =>
+						getControl( control, type, index )
+					) }
+					{ React.isValidElement( formBlockControls )
+						? formBlockControls
+						: null }
+				</PanelBody>
+			</InspectorControls>
+			{ isAllowedAttribute( type, 'fieldSizing' ) ? (
+				<InspectorControls group="dimensions">
+					<FieldSizingControl { ...props } />
+				</InspectorControls>
+			) : null }
+		</>
 	);
 }
