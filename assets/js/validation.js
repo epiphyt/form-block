@@ -102,6 +102,24 @@ FormValidator.prototype.tests.url = function ( field, data ) {
 	return this.texts.url;
 };
 
+const { prepareFieldData } = FormValidator.prototype;
+
+// test patterns against the whole value, as browsers do
+FormValidator.prototype.prepareFieldData = function ( field ) {
+	const data = prepareFieldData.call( this, field );
+
+	if ( field.pattern ) {
+		// the server adds slashes, but they may already be part of the pattern
+		const pattern = field.pattern
+			.replace( /^\/(.*)\/$/s, '$1' )
+			.replace( /^\/(.*)\/$/s, '$1' );
+
+		data.pattern = pattern ? '^(?:' + pattern + ')$' : '';
+	}
+
+	return data;
+};
+
 /**
  * Update the error message of a field that is part of a group.
  *
