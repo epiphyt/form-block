@@ -55,13 +55,7 @@ final class Validation {
 			}
 		}
 		
-		\wp_send_json_error( [
-			'message' => \sprintf(
-				/* translators: field title */
-				\esc_html__( 'The following field is not allowed: %s', 'form-block' ),
-				\esc_html( Field::get_title_by_name( $name, $form_data['fields'] ) )
-			),
-		] );
+		self::reject_field( $name, $form_data );
 	}
 	
 	/**
@@ -206,6 +200,34 @@ final class Validation {
 		 * @param	string[]	$system_field_names List of field names used by the system
 		 */
 		return (array) \apply_filters( 'form_block_system_field_names', $this->system_field_names );
+	}
+	
+	/**
+	 * Get all allowed field names of file fields.
+	 * 
+	 * @since	1.9.0
+	 * 
+	 * @param	array	$fields Fields data
+	 * @return	string[] List of allowed field names
+	 */
+	private static function get_allowed_file_field_names( array $fields ): array {
+		$allowed_names = [];
+		
+		foreach ( $fields as $field ) {
+			if ( ! \is_array( $field ) ) {
+				continue;
+			}
+			
+			if ( \strtolower( (string) ( $field['type'] ?? '' ) ) === 'file' ) {
+				$allowed_names = \array_merge( $allowed_names, self::get_allowed_field_names( $field ) );
+			}
+			
+			if ( ! empty( $field['fields'] ) ) {
+				$allowed_names = \array_merge( $allowed_names, self::get_allowed_file_field_names( $field['fields'] ) );
+			}
+		}
+		
+		return $allowed_names;
 	}
 	
 	/**
@@ -426,7 +448,9 @@ final class Validation {
 		
 		/** @var string $field_name */
 		foreach ( $_FILES as $field_name => $files ) { // phpcs:ignore WordPress.Security.NonceVerification.Missing
-			$this->by_allowed_names( $field_name, $form_data );
+			if ( ! \in_array( \preg_replace( '/-\d+$/', '', $field_name ), self::get_allowed_file_field_names( $form_data['fields'] ), true ) ) {
+				self::reject_field( $field_name, $form_data );
+			}
 			
 			if ( \is_array( $files['name'] ) ) {
 				// if multiple files, resort
@@ -543,6 +567,24 @@ final class Validation {
 		}
 		
 		return self::$instance;
+	}
+	
+	/**
+	 * Reject a request containing a field that is not allowed.
+	 * 
+	 * @since	1.9.0
+	 * 
+	 * @param	string	$name The field name
+	 * @param	array	$form_data The form data
+	 */
+	private static function reject_field( string $name, array $form_data ): void {
+		\wp_send_json_error( [
+			'message' => \sprintf(
+				/* translators: field title */
+				\esc_html__( 'The following field is not allowed: %s', 'form-block' ),
+				\esc_html( Field::get_title_by_name( $name, $form_data['fields'] ) )
+			),
+		] );
 	}
 	
 	/**
