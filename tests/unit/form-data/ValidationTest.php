@@ -73,6 +73,75 @@ final class ValidationTest extends TestCase {
 		$this->assertSame( 'disabled', $errors['fixed']['errors'][0]['type'] );
 	}
 
+	public static function get_groups(): array {
+		return [
+			'fieldset' => [ [ 'block_type' => 'fieldset', 'legend' => [ 'textContent' => 'Group' ] ], false ],
+			'repeater' => [ [ 'block_type' => 'repeater', 'label' => 'Group' ], true ],
+			'section' => [ [ 'block_type' => 'section', 'legend' => [ 'textContent' => 'Group' ] ], false ],
+			'section with fieldset' => [
+				[ 'block_type' => 'section', 'fields' => [ [ 'block_type' => 'fieldset' ] ] ],
+				false,
+			],
+		];
+	}
+
+	#[DataProvider( 'get_groups' )]
+	public function test_get_errors_detects_invalid_nested_values( array $group, bool $is_repeated ): void {
+		$fields = [
+			[ 'block_type' => 'input', 'label' => 'Price', 'name' => 'price', 'readonly' => 'readonly', 'value' => '100' ],
+			[ 'block_type' => 'input', 'label' => 'Text', 'name' => '' ],
+			[ 'block_type' => 'textarea', 'label' => 'Message', 'name' => 'message' ],
+		];
+
+		if ( isset( $group['fields'] ) ) {
+			$group['fields'][0]['fields'] = $fields;
+		}
+		else {
+			$group['fields'] = $fields;
+		}
+
+		$get_errors = static function( array $values ) use ( $group, $is_repeated ): array {
+			if ( $is_repeated ) {
+				$valid = [ 'message' => "a\nb", 'price' => '100', 'text' => 'clean' ];
+
+				foreach ( $values as $name => $value ) {
+					$values[ $name ] = [ $valid[ $name ], $value ];
+				}
+			}
+
+			return \array_keys( Validation::get_instance()->get_errors( $values, [ 'fields' => [ $group ] ] ) );
+		};
+
+		$this->assertSame( [], $get_errors( [ 'message' => "a\nb", 'price' => '100', 'text' => 'clean' ] ) );
+		$this->assertSame(
+			[ 'price', 'text', 'message' ],
+			$get_errors( [ 'message' => '<b>x</b>', 'price' => '1', 'text' => '<b>x</b>' ] )
+		);
+	}
+
+	public function test_get_errors_ignores_disabled_radio_option_that_is_not_selected(): void {
+		$form_data = [
+			'fields' => [
+				[
+					'block_type' => 'radio-group',
+					'fields' => [
+						[ 'block_type' => 'input', 'disabled' => 'disabled', 'label' => 'Red', 'name' => 'color', 'type' => 'radio', 'value' => 'red' ],
+						[ 'block_type' => 'input', 'label' => 'Blue', 'name' => 'color', 'type' => 'radio', 'value' => 'blue' ],
+					],
+				],
+			],
+		];
+
+		$this->assertSame( [], Validation::get_instance()->get_errors( [ 'color' => 'blue' ], $form_data ) );
+	}
+
+	public function test_get_errors_uses_name_without_label(): void {
+		$form_data = [ 'fields' => [ [ 'label' => '', 'name' => 'price', 'readonly' => 'readonly', 'value' => '100' ] ] ];
+		$errors = Validation::get_instance()->get_errors( [ 'price' => '1' ], $form_data );
+
+		$this->assertSame( 'price', $errors['price']['field_title'] );
+	}
+
 	public static function get_file_field_names(): array {
 		return [
 			'file field' => [ 'upload', true ],

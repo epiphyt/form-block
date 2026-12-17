@@ -517,16 +517,47 @@ final class Validation {
 	 * @return	array A list of errors
 	 */
 	public function get_errors( array $fields, array $form_data ): array {
-		$errors = [];
-		
 		if ( empty( $form_data['fields'] ) ) {
-			return $errors;
+			return [];
 		}
 		
-		foreach ( $form_data['fields'] as $field ) {
-			foreach ( $fields as $name => $value ) {
-				$field_title = '';
+		return $this->get_field_errors( $form_data['fields'], $fields, $form_data );
+	}
+	
+	/**
+	 * Get validation errors of a list of fields, including the ones inside of groups.
+	 * 
+	 * @since	1.9.0
+	 * 
+	 * @param	array	$form_fields List of fields to validate
+	 * @param	array	$fields Given fields from request
+	 * @param	array	$form_data Form data
+	 * @param	bool	$is_repeated Whether the fields are part of a repeater
+	 * @return	array A list of errors
+	 */
+	private function get_field_errors( array $form_fields, array $fields, array $form_data, bool $is_repeated = false ): array {
+		$errors = [];
+		
+		foreach ( $form_fields as $field ) {
+			if ( ! \is_array( $field ) ) {
+				continue;
+			}
+			
+			if ( ! empty( $field['fields'] ) ) {
+				$errors = \array_replace(
+					$errors,
+					$this->get_field_errors(
+						$field['fields'],
+						$fields,
+						$form_data,
+						$is_repeated || ( $field['block_type'] ?? '' ) === 'repeater'
+					)
+				);
 				
+				continue;
+			}
+			
+			foreach ( $fields as $name => $value ) {
 				if ( empty( $field['name'] ) ) {
 					$field_title = Field::get_title_by_name( $name, $form_data['fields'] );
 					
@@ -535,20 +566,35 @@ final class Validation {
 					}
 				}
 				else if ( $field['name'] === $name ) {
-					$field_title = $field['label'];
+					$field_title = ! empty( $field['label'] ) ? $field['label'] : $name;
 				}
-				
-				if ( empty( $field_title ) ) {
+				else {
 					continue;
 				}
 				
-				$field_errors = $this->by_attributes( $value, $field );
+				// a repeater submits a list of values per field
+				$values = $is_repeated && \is_array( $value ) ? $value : [ $value ];
 				
-				if ( ! empty( $field_errors ) ) {
-					$errors[ $name ] = [
-						'errors' => $field_errors,
-						'field_title' => $field_title,
-					];
+				foreach ( $values as $single_value ) {
+					// all options of a radio group share the same name, so ignore the ones not selected
+					if (
+						( $field['type'] ?? '' ) === 'radio'
+						&& isset( $field['value'] )
+						&& $field['value'] !== $single_value
+					) {
+						continue;
+					}
+					
+					$field_errors = $this->by_attributes( $single_value, $field );
+					
+					if ( ! empty( $field_errors ) ) {
+						$errors[ $name ] = [
+							'errors' => $field_errors,
+							'field_title' => $field_title,
+						];
+						
+						break;
+					}
 				}
 			}
 		}
