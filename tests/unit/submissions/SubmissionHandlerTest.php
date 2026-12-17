@@ -3,6 +3,7 @@ namespace epiphyt\Form_Block\Tests\submissions;
 
 use Brain\Monkey\Functions;
 use epiphyt\Form_Block\form_data\Data;
+use epiphyt\Form_Block\form_data\File;
 use epiphyt\Form_Block\submissions\Submission;
 use epiphyt\Form_Block\submissions\Submission_Handler;
 use epiphyt\Form_Block\Tests\TestCase;
@@ -11,6 +12,7 @@ use PHPUnit\Framework\Attributes\UsesClass;
 
 #[CoversClass( Submission_Handler::class )]
 #[UsesClass( Data::class )]
+#[UsesClass( File::class )]
 #[UsesClass( Submission::class )]
 final class SubmissionHandlerTest extends TestCase {
 	private function make_submission(): Submission {
@@ -61,5 +63,63 @@ final class SubmissionHandlerTest extends TestCase {
 		);
 
 		$this->assertSame( $second, Submission_Handler::get_submission( 'form-1', 1 ) );
+	}
+
+	private function stub_stored_options( array $options ): \ArrayObject {
+		$stored = new \ArrayObject( $options );
+
+		Functions\when( 'get_option' )->alias( static fn( string $name, $default = false ) => $stored[ $name ] ?? $default );
+		Functions\when( 'delete_option' )->alias( static function( string $name ) use ( $stored ): bool {
+			unset( $stored[ $name ] );
+
+			return true;
+		} );
+		Functions\when( 'update_option' )->alias( static function( string $name, $value ) use ( $stored ): bool {
+			$stored[ $name ] = $value;
+
+			return true;
+		} );
+
+		return $stored;
+	}
+
+	public function test_cleanup_deletes_files_of_expired_submissions(): void {
+		Functions\when( 'wp_timezone' )->justReturn( new \DateTimeZone( 'UTC' ) );
+
+		$submissions = [];
+
+		foreach ( [ 'expired' => '-31 days', 'recent' => '-29 days' ] as $hash => $date ) {
+			$submission = new Submission( 'form-1', [
+				'fields' => [],
+				'files' => [],
+				'files_local' => [ [ 'hash' => $hash, 'path' => '/' . $hash . '.bin' ] ],
+			] );
+			( new \ReflectionProperty( Submission::class, 'date' ) )->setValue( $submission, new \DateTimeImmutable( $date ) );
+			$submissions[] = $submission;
+		}
+
+		$stored = $this->stub_stored_options( [
+			'form_block_form_ids' => [ 'form-1' => [ 1 ] ],
+			'form_block_local_file_map' => [ 'expired' => [], 'recent' => [] ],
+			'form_block_submissions_form-1' => $submissions,
+		] );
+		$GLOBALS['wp_filesystem'] = new class() {
+			public array $deleted = [];
+
+			public function delete( string $path ): bool {
+				$this->deleted[] = $path;
+
+				return true;
+			}
+		};
+
+		Submission_Handler::cleanup();
+
+		$deleted = $GLOBALS['wp_filesystem']->deleted;
+		unset( $GLOBALS['wp_filesystem'] );
+
+		$this->assertSame( [ '/expired.bin' ], $deleted );
+		$this->assertSame( [ 'recent' => [] ], $stored['form_block_local_file_map'] );
+		$this->assertSame( [ $submissions[1] ], \array_values( $stored['form_block_submissions_form-1'] ) );
 	}
 }
