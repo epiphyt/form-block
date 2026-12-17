@@ -103,6 +103,16 @@ final class FileTest extends TestCase {
 		);
 	}
 
+	public function test_set_local_file_output_escapes_label(): void {
+		$field_data = [ 'name' => 'upload', 'label' => '<img src=x onerror=alert(1)>', 'localFiles' => true ];
+		$file = [ 'local' => [ 'url' => 'https://example.org/file' ], 'validated' => [ 'name' => 'a.txt' ] ];
+
+		$this->assertStringNotContainsString(
+			'<img',
+			File::set_local_file_output( '', 'upload', '/path', $field_data, $file, 'html' )
+		);
+	}
+
 	public function test_get_hash_map_returns_option(): void {
 		Functions\when( 'get_option' )->justReturn( [ 'hash1' => [ 'path' => '/x' ] ] );
 

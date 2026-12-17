@@ -337,7 +337,7 @@ final class File {
 		}
 		
 		if ( $format_type === 'html' ) {
-			$output = '<dt>' . Field::get_title_by_name( $field_name, [ $field_data ] ) . ':</dt>';
+			$output = '<dt>' . \esc_html( Field::get_title_by_name( $field_name, [ $field_data ] ) ) . ':</dt>';
 		}
 		else {
 			$output = Field::get_title_by_name( $field_name, [ $field_data ] ) . ': ';

@@ -74,7 +74,7 @@ final class Submission_List_Table extends WP_List_Table {
 						<dl aria-labelledby="%2$s">%3$s</dl>',
 						\esc_html__( 'Files', 'form-block' ),
 						$item['id'] . '-files',
-						\implode( \PHP_EOL, $item['data']['files'] )
+						\wp_kses_post( \implode( \PHP_EOL, $item['data']['files'] ) )
 					);
 				}
 				
