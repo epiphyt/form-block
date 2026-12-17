@@ -201,7 +201,9 @@ document.addEventListener( 'DOMContentLoaded', () => {
 							const customSuccessMessage =
 								response?.data?.successMessage;
 
-							if ( form.hasAttribute( 'data-redirect' ) ) {
+							const redirectUrl = getRedirectUrl( form );
+
+							if ( redirectUrl ) {
 								setSubmitMessage(
 									form,
 									'success',
@@ -211,8 +213,7 @@ document.addEventListener( 'DOMContentLoaded', () => {
 									!! customSuccessMessage
 								);
 
-								window.location.href =
-									form.getAttribute( 'data-redirect' );
+								window.location.href = redirectUrl;
 							} else {
 								setSubmitMessage(
 									form,
@@ -332,6 +333,30 @@ document.addEventListener( 'DOMContentLoaded', () => {
 		}
 	}
 } );
+
+/**
+ * Get the redirect URL of a form.
+ *
+ * @param	{HTMLElement}	form Form element
+ * @returns	{string} The redirect URL, or an empty string if there is no valid one
+ */
+function getRedirectUrl( form ) {
+	if ( ! form.hasAttribute( 'data-redirect' ) ) {
+		return '';
+	}
+
+	try {
+		const url = new URL(
+			form.getAttribute( 'data-redirect' ),
+			document.baseURI
+		);
+
+		// prevent executing code via javascript: URLs
+		return [ 'http:', 'https:' ].includes( url.protocol ) ? url.href : '';
+	} catch ( error ) {
+		return '';
+	}
+}
 
 /**
  * Replace all newlines with <br />.
