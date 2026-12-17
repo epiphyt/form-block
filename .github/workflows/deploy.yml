@@ -12,11 +12,11 @@ jobs:
   phpcs:
     runs-on: ubuntu-latest
     steps:
-      - uses: actions/checkout@v6
+      - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6
         with:
           persist-credentials: false
       - name: Install Composer dependencies
-        uses: php-actions/composer@v6
+        uses: php-actions/composer@8a65f0d3c6a1d17ca4800491a40b5756a4c164f3 # v6
         with:
           php_version: 8.3
           version: 2.2
@@ -25,31 +25,31 @@ jobs:
   phpstan:
     runs-on: ubuntu-latest
     steps:
-    - uses: actions/checkout@v6
+    - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6
       with:
         persist-credentials: false
     - name: Install Composer dependencies
-      uses: php-actions/composer@v6
+      uses: php-actions/composer@8a65f0d3c6a1d17ca4800491a40b5756a4c164f3 # v6
       with:
         php_version: 8.3
         version: 2.2
     - name: Run PHPStan
-      uses: php-actions/phpstan@v3
+      uses: php-actions/phpstan@d8f8887acaac249b05ac11909c4cdbb018f52211 # v3
       with:
         php_version: 8.3
   phpunit:
     runs-on: ubuntu-latest
     steps:
-    - uses: actions/checkout@v6
+    - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6
       with:
         persist-credentials: false
     - name: Install Composer dependencies
-      uses: php-actions/composer@v6
+      uses: php-actions/composer@8a65f0d3c6a1d17ca4800491a40b5756a4c164f3 # v6
       with:
         php_version: 8.3
         version: 2.2
     - name: Run PHPUnit
-      uses: php-actions/phpunit@v4
+      uses: php-actions/phpunit@1789d1964b1bfda259b1cb42a72b65299c2cae35 # v4
       with:
         configuration: phpunit.xml
         php_version: 8.3
@@ -61,22 +61,22 @@ jobs:
     permissions:
       contents: write
     steps:
-      - uses: actions/checkout@v6
+      - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6
         with:
           persist-credentials: false
       - name: Install Composer dependencies
-        uses: php-actions/composer@v6
+        uses: php-actions/composer@8a65f0d3c6a1d17ca4800491a40b5756a4c164f3 # v6
         with:
           dev: no
           php_version: 8.3
           version: 2.2
       # Run npm build
-      - uses: bahmutov/npm-install@v1
+      - uses: bahmutov/npm-install@20216767ca67f0f7b4d095dc5859c5700a6581cb # v1
       - name: npm build
         run: npm run build
       # Deploy to wordpress.org
       - name: WordPress Plugin Deploy
-        uses: 10up/action-wordpress-plugin-deploy@stable
+        uses: 10up/action-wordpress-plugin-deploy@54bd289b8525fd23a5c365ec369185f2966529c2 # stable
         with:
           generate-zip: true
         env:
@@ -92,14 +92,14 @@ jobs:
             -F "file=@${{ github.event.repository.name }}.zip" \
             "${{ secrets.COMPOSER_PACKAGES_URL }}/wp-json/composer-packages/v1/packages"
       # Create artifacts
-      - uses: actions/upload-artifact@v7
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7
         with:
           name: ${{ github.event.repository.name }}.zip
           path: ${{ github.event.repository.name }}.zip
       # Create release
       - name: Create Release
         id: create_release
-        uses: softprops/action-gh-release@v3
+        uses: softprops/action-gh-release@76df9a0d4636bcedaa4271df5a97749b18adabf5 # v3
         with:
           files: ${{ github.event.repository.name }}.zip
           name: Release ${{ github.ref_name }}
