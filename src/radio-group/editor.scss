@@ -1,4 +1,4 @@
-@import '~@wordpress/base-styles/colors';
+	@import '~@wordpress/base-styles/colors';
 @import '~@wordpress/base-styles/colors.native';
 @import '~@wordpress/base-styles/variables';
 @import '~@wordpress/base-styles/mixins';
@@ -20,7 +20,14 @@
 	}
 	
 	.editor-styles-wrapper & {
-		margin-bottom: $grid-unit-20 !important;
-		margin-top: $grid-unit-20 !important;
+		margin-block: $grid-unit-20 !important;
+		
+		.components-flex:has(.form-block__legend) {
+			margin-block-end: $grid-unit-10;
+		}
+		
+		[data-type="form-block/input"] {
+			margin-block: 0 !important;
+		}
 	}
 }
