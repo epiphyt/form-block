@@ -668,6 +668,11 @@ final class Data {
 		}
 		
 		foreach ( $data as $form_id => $form ) {
+			// the ID is part of option names, URLs and HTML attributes
+			if ( ! \preg_match( '/^[\w\-]+$/D', (string) $form_id ) ) {
+				continue;
+			}
+			
 			if ( empty( $new_form_ids[ $form_id ] ) ) {
 				$new_form_ids[ $form_id ] = [ $id ];
 			}

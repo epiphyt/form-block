@@ -290,4 +290,36 @@ final class DataTest extends TestCase {
 		$this->assertSame( 'radio-group', $fields[0]['fields'][0]['block_type'] );
 		$this->assertCount( 2, $fields[0]['fields'][0]['fields'] );
 	}
+
+	private function stub_stored_options( array $options = [] ): \ArrayObject {
+		$stored = new \ArrayObject( $options );
+
+		Functions\when( 'get_option' )->alias( static fn( string $name, $default = false ) => $stored[ $name ] ?? $default );
+		Functions\when( 'update_option' )->alias( static function( string $name, $value ) use ( $stored ): bool {
+			$stored[ $name ] = $value;
+
+			return true;
+		} );
+
+		return $stored;
+	}
+
+	public function test_set_form_block_data_ignores_invalid_form_id(): void {
+		$stored = $this->stub_stored_options();
+
+		Data::get_instance()->set_form_block_data(
+			[
+				'11111111-1111-4111-8111-111111111111' => [ 'fields' => [] ],
+				'contact_form' => [ 'fields' => [] ],
+				'x" onmouseover="alert(1)' => [ 'fields' => [] ],
+			],
+			1
+		);
+
+		$this->assertSame(
+			[ '11111111-1111-4111-8111-111111111111', 'contact_form' ],
+			\array_keys( $stored['form_block_form_ids'] )
+		);
+		$this->assertCount( 3, $stored );
+	}
 }
