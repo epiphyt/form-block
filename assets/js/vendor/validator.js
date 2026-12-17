@@ -329,10 +329,12 @@
 
             if( this.settings.alerts ){
                 if( alert )
-                    alert.innerHTML = text;
+                    alert.textContent = text;
                 else{
-                    warning = '<div class="'+ this.settings.classes.alert +'">' + text + '</div>';
-                    item.insertAdjacentHTML('beforeend', warning);
+                    warning = document.createElement('div');
+                    warning.className = this.settings.classes.alert;
+                    warning.textContent = text;
+                    item.appendChild(warning);
                 }
             }
 
