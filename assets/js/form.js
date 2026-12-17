@@ -201,6 +201,10 @@ document.addEventListener( 'DOMContentLoaded', () => {
 							const customSuccessMessage =
 								response?.data?.successMessage;
 
+							// a custom form action may be any server
+							const isHtmlMessage =
+								!! customSuccessMessage &&
+								url === formBlockData.ajaxUrl;
 							const redirectUrl = getRedirectUrl( form );
 
 							if ( redirectUrl ) {
@@ -210,7 +214,7 @@ document.addEventListener( 'DOMContentLoaded', () => {
 									customSuccessMessage ||
 										formBlockData.i18n
 											.requestSuccessRedirect,
-									!! customSuccessMessage
+									isHtmlMessage
 								);
 
 								window.location.href = redirectUrl;
@@ -220,7 +224,7 @@ document.addEventListener( 'DOMContentLoaded', () => {
 									'success',
 									customSuccessMessage ||
 										formBlockData.i18n.requestSuccess,
-									!! customSuccessMessage
+									isHtmlMessage
 								);
 							}
 						} else if ( response?.data?.message ) {
