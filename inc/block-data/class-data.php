@@ -49,6 +49,38 @@ final class Data {
 	}
 	
 	/**
+	 * Check whether the current user can edit all other objects containing a form.
+	 * 
+	 * @since	1.9.0
+	 * 
+	 * @param	array<int|string>	$object_ids Object IDs containing the form
+	 * @param	int|string			$current_id Object ID to ignore
+	 * @return	bool Whether the current user can edit all other objects
+	 */
+	private static function can_edit_other_objects( array $object_ids, int|string $current_id ): bool {
+		foreach ( $object_ids as $object_id ) {
+			if ( $object_id === $current_id ) {
+				continue;
+			}
+			
+			if ( ! \is_numeric( $object_id ) ) {
+				if ( ! \current_user_can( 'edit_theme_options' ) ) {
+					return false;
+				}
+				
+				continue;
+			}
+			
+			// deleted posts stay in the list, but nobody can edit them
+			if ( \get_post( (int) $object_id ) && ! \current_user_can( 'edit_post', (int) $object_id ) ) {
+				return false;
+			}
+		}
+		
+		return true;
+	}
+	
+	/**
 	 * Decode text of fields, which has been stored HTML-encoded before data version 2.
 	 * 
 	 * @since	1.9.0
@@ -670,6 +702,11 @@ final class Data {
 		foreach ( $data as $form_id => $form ) {
 			// the ID is part of option names, URLs and HTML attributes
 			if ( ! \preg_match( '/^[\w\-]+$/D', (string) $form_id ) ) {
+				continue;
+			}
+			
+			// form IDs are public, so don't allow to overwrite the form of someone else
+			if ( ! self::can_edit_other_objects( $new_form_ids[ $form_id ] ?? [], $id ) ) {
 				continue;
 			}
 			

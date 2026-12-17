@@ -6,6 +6,7 @@ use Brain\Monkey\Functions;
 use epiphyt\Form_Block\block_data\Data;
 use epiphyt\Form_Block\Tests\TestCase;
 use PHPUnit\Framework\Attributes\CoversClass;
+use PHPUnit\Framework\Attributes\DataProvider;
 
 #[CoversClass( Data::class )]
 final class DataTest extends TestCase {
@@ -321,5 +322,32 @@ final class DataTest extends TestCase {
 			\array_keys( $stored['form_block_form_ids'] )
 		);
 		$this->assertCount( 3, $stored );
+	}
+
+	public static function get_form_owners(): array {
+		return [
+			'deleted post' => [ [ 404 ], true ],
+			'foreign post' => [ [ 10 ], false ],
+			'foreign post with own post already registered' => [ [ 10, 99 ], false ],
+			'own post' => [ [ 99 ], true ],
+			'own posts' => [ [ 20, 99 ], true ],
+			'widget' => [ [ 'widget-3' ], false ],
+		];
+	}
+
+	#[DataProvider( 'get_form_owners' )]
+	public function test_set_form_block_data_does_not_overwrite_foreign_form( array $object_ids, bool $is_updated ): void {
+		$stored = $this->stub_stored_options( [
+			'form_block_data_form-1' => [ 'subject' => 'Original' ],
+			'form_block_form_ids' => [ 'form-1' => $object_ids ],
+		] );
+
+		Functions\when( 'current_user_can' )->alias( static fn( string $capability, int $id = 0 ) => $capability === 'edit_post' && $id === 20 );
+		Functions\when( 'get_post' )->alias( static fn( int $id ) => $id === 404 ? null : (object) [ 'ID' => $id ] );
+
+		Data::get_instance()->set_form_block_data( [ 'form-1' => [ 'subject' => 'Changed' ] ], 99 );
+
+		$this->assertSame( $is_updated ? 'Changed' : 'Original', $stored['form_block_data_form-1']['subject'] );
+		$this->assertSame( $is_updated || \in_array( 99, $object_ids, true ), \in_array( 99, $stored['form_block_form_ids']['form-1'], true ) );
 	}
 }
