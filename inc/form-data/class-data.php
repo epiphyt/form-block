@@ -284,8 +284,6 @@ final class Data {
 			return [];
 		}
 		
-		Form_Block::get_instance()->reset_block_name_attributes();
-		
 		$data = $this->get( $form_id );
 		
 		if ( empty( $fields_to_check ) ) {
@@ -342,21 +340,31 @@ final class Data {
 			return $default;
 		}
 		
+		$object_id = (int) $fields['_object_id'];
+		
 		switch ( $fields['_object_type'] ) {
 			case 'WP_Post':
 			case 'WP_Post_Type':
-				return [
-					'title' => \get_post_field( 'post_title', $fields['_object_id'] ),
-					'url' => \get_permalink( $fields['_object_id'] ),
-				];
+				$title = \get_post_field( 'post_title', $object_id );
+				$url = \get_permalink( $object_id );
+				break;
 			case 'WP_Term':
-				return [
-					'title' => \get_term_field( 'taxonomy', $fields['_object_id'] ),
-					'url' => \get_term_link( $fields['_object_id'] ),
-				];
+				$title = \get_term_field( 'taxonomy', $object_id );
+				$url = \get_term_link( $object_id );
+				break;
 			default:
 				return $default;
 		}
+		
+		// the object may not exist, which results in false or a WP_Error
+		if ( ! \is_string( $title ) || ! \is_string( $url ) ) {
+			return $default;
+		}
+		
+		return [
+			'title' => $title,
+			'url' => $url,
+		];
 	}
 	
 	/**

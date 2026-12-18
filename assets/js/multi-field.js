@@ -7,6 +7,8 @@ document.addEventListener( 'DOMContentLoaded', () => {
 		multiFieldInput.addEventListener( 'input', onInput );
 		multiFieldInput.addEventListener( 'paste', handlePaste );
 	}
+
+	updateDatePlaceholders( multiFieldInputs );
 } );
 
 const onInput = ( event ) => addLeadingZero( event.currentTarget );
@@ -31,6 +33,58 @@ function addLeadingZero( element, attribute = 'data-max-length' ) {
 	}
 
 	element.value = newValue;
+}
+
+/**
+ * Get the ISO 8601 week and the year it belongs to.
+ *
+ * @param {Date} date The date
+ * @returns {{week: number, year: number}} Week and its year
+ */
+function getIsoWeek( date ) {
+	// the Thursday of a week determines its year
+	const thursday = new Date(
+		Date.UTC(
+			date.getFullYear(),
+			date.getMonth(),
+			date.getDate() + 4 - ( date.getDay() || 7 )
+		)
+	);
+	const year = thursday.getUTCFullYear();
+	const dayOfYear = ( thursday - Date.UTC( year, 0, 1 ) ) / 86400000 + 1;
+
+	return { week: Math.ceil( dayOfYear / 7 ), year };
+}
+
+/**
+ * Set date placeholders to the current date, since a cached page contains an outdated one.
+ *
+ * @param {NodeList} inputs List of inputs
+ */
+function updateDatePlaceholders( inputs ) {
+	const now = new Date();
+	const isoWeek = getIsoWeek( now );
+	const date = {
+		day: now.getDate(),
+		month: now.getMonth() + 1,
+		week: isoWeek.week,
+		year: now.getFullYear(),
+	};
+
+	for ( const input of inputs ) {
+		const { type } = input.dataset;
+
+		if ( ! input.placeholder || ! ( type in date ) ) {
+			continue;
+		}
+
+		const isWeekYear =
+			type === 'year' &&
+			input.closest( 'fieldset' )?.querySelector( '[data-type="week"]' );
+		const value = isWeekYear ? isoWeek.year : date[ type ];
+
+		input.placeholder = String( value ).padStart( 2, '0' );
+	}
 }
 
 /**

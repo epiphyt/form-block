@@ -1,6 +1,9 @@
 <?php
 namespace epiphyt\Form_Block;
 
+use epiphyt\Form_Block\submissions\Submission_Handler;
+use epiphyt\Form_Block\submissions\Submission_Page;
+
 /**
  * Form Block admin class.
  * 
@@ -144,7 +147,13 @@ final class Admin {
 		}
 		
 		echo '<div class="wrap form-block__settings">';
-		echo '<h1>' . \esc_html__( 'Form Block', 'form-block' ) . '</h1>';
+		echo '<h1 class="wp-heading-inline">' . \esc_html__( 'Form Block', 'form-block' ) . '</h1>';
+		
+		if ( ! empty( Submission_Handler::get_submissions() ) ) {
+			echo ' <a href="' . \esc_url( \admin_url( 'tools.php?page=' . Submission_Page::NAME ) ) . '" class="page-title-action">' . \esc_html__( 'Go to Form Submissions', 'form-block' ) . '</a>';
+		}
+		
+		echo '<hr class="wp-header-end">';
 		echo '<form action="' . \esc_url( \admin_url( 'options.php' ) ) . '" method="post">';
 		echo '<input type="hidden" name="option_page" value="form-block" />';
 		echo '<input type="hidden" name="action" value="update" />';

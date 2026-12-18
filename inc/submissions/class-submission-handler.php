@@ -54,6 +54,7 @@ final class Submission_Handler {
 			
 			foreach ( $form_submissions as $key => $submission ) {
 				if ( $submission->get_date_object() < $date ) {
+					self::delete_files( $submission );
 					unset( $form_submissions[ $key ] );
 				}
 			}
@@ -135,6 +136,35 @@ final class Submission_Handler {
 	}
 	
 	/**
+	 * Delete all local files of a submission.
+	 * 
+	 * @since	1.9.0
+	 * 
+	 * @param	\epiphyt\Form_Block\submissions\Submission	$submission Submission object
+	 */
+	private static function delete_files( Submission $submission ): void {
+		$files = $submission->get_data( 'files_local' );
+		
+		if ( empty( $files ) ) {
+			return;
+		}
+		
+		/** @var ?\WP_Filesystem_Direct $wp_filesystem */
+		global $wp_filesystem;
+		
+		// initialize the WP filesystem if not exists
+		if ( empty( $wp_filesystem ) ) {
+			require_once \ABSPATH . 'wp-admin/includes/file.php';
+			\WP_Filesystem();
+		}
+		
+		foreach ( $files as $file ) {
+			$wp_filesystem->delete( $file['path'] );
+			File::delete_hash( $file['hash'] );
+		}
+	}
+	
+	/**
 	 * Delete a submission.
 	 * 
 	 * @param	string	$form_id Form ID
@@ -153,29 +183,15 @@ final class Submission_Handler {
 			throw new \Exception( \esc_html__( 'Only a single submission is allowed to be returned.', 'form-block' ) );
 		}
 		
-		if ( ! empty( $form_submissions[ $submission_key ]->get_data( 'files_local' ) ) ) {
-			/** @var ?\WP_Filesystem_Direct $wp_filesystem */
-			global $wp_filesystem;
-			
-			// initialize the WP filesystem if not exists
-			if ( empty( $wp_filesystem ) ) {
-				require_once \ABSPATH . 'wp-admin/includes/file.php';
-				\WP_Filesystem();
-			}
-			
-			foreach ( $form_submissions[ $submission_key ]->get_data( 'files_local' ) as $local_file ) {
-				$wp_filesystem->delete( $local_file['path'] );
-				File::delete_hash( $local_file['hash'] );
-			}
-		}
-		
+		self::delete_files( $form_submissions[ $submission_key ] );
 		unset( $form_submissions[ $submission_key ] );
 		
 		if ( empty( $form_submissions ) ) {
 			return \delete_option( self::OPTION_KEY_PREFIX . '_' . $form_id );
 		}
 		
-		return \update_option( self::OPTION_KEY_PREFIX . '_' . $form_id, \array_values( $form_submissions ), false );
+		// keep the keys, since they identify the submissions in an already opened list
+		return \update_option( self::OPTION_KEY_PREFIX . '_' . $form_id, $form_submissions, false );
 	}
 	
 	/**

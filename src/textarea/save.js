@@ -7,6 +7,9 @@ import {
 } from '@wordpress/block-editor';
 import clsx from 'clsx';
 
+import { getFieldSizingClassName } from '../controls/field-sizing';
+import { getLabelColorProps } from '../controls/label-color';
+
 export default function TextareaSave( props ) {
 	const {
 		attributes: {
@@ -29,9 +32,13 @@ export default function TextareaSave( props ) {
 	} = props;
 	const borderProps = getBorderClassesAndStyles( props.attributes );
 	const colorProps = getColorClassesAndStyles( props.attributes );
+	const labelColorProps = getLabelColorProps( props.attributes );
 	const shadowProps = getShadowClassesAndStyles( props.attributes );
 	const blockProps = useBlockProps.save( {
-		className: 'form-block__element',
+		className: clsx(
+			'form-block__element',
+			getFieldSizingClassName( props.attributes )
+		),
 	} );
 	const elementProps = {
 		autoComplete,
@@ -71,7 +78,13 @@ export default function TextareaSave( props ) {
 				} }
 				{ ...filteredProps }
 			/>
-			<label className="form-block__label is-textarea-label">
+			<label
+				className={ clsx(
+					'form-block__label is-textarea-label',
+					labelColorProps.className
+				) }
+				style={ labelColorProps.style }
+			>
 				<RichText.Content
 					className="form-block__label-content"
 					tagName="span"

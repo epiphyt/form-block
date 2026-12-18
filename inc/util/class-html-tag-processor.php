@@ -59,6 +59,27 @@ final class HTML_Tag_Processor extends \WP_HTML_Tag_Processor {
 	}
 	
 	/**
+	 * Insert HTML directly after the matched tag.
+	 * 
+	 * @since	1.9.0
+	 * 
+	 * @param	string	$html HTML to insert, which must already be safe
+	 * @return	bool Whether the insertion has been enqueued
+	 */
+	public function insert_after_tag( string $html ): bool {
+		if ( $this->get_token_type() !== '#tag' || ! $this->set_bookmark( 'form-block-tag' ) ) {
+			return false;
+		}
+		
+		$end = $this->bookmarks['form-block-tag']->start + $this->bookmarks['form-block-tag']->length;
+		$this->lexical_updates[] = new \WP_HTML_Text_Replacement( $end, 0, $html ); // @phpstan-ignore no.private.class
+		
+		$this->release_bookmark( 'form-block-tag' );
+		
+		return true;
+	}
+	
+	/**
 	 * Check whether the processor matched an opening tag.
 	 * 
 	 * @return	bool Whether the processor matched an opening tag

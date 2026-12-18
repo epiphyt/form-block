@@ -26,16 +26,30 @@
 		},
 		"customDate": {
 			"default": {
+				"showDatePicker": false,
 				"showLabel": false,
 				"showPlaceholder": true,
 				"value": []
 			},
 			"type": "object"
 		},
+		"customLabelColor": {
+			"type": "string"
+		},
+		"dataList": {
+			"type": "string"
+		},
 		"disabled": {
 			"attribute": "disabled",
 			"selector": "input",
 			"source": "attribute",
+			"type": "boolean"
+		},
+		"fieldSizing": {
+			"type": "boolean"
+		},
+		"isRadioGroup": {
+			"role": "local",
 			"type": "boolean"
 		},
 		"isReplyTo": {
@@ -44,6 +58,9 @@
 		"label": {
 			"selector": ".form-block__label-content",
 			"source": "html",
+			"type": "string"
+		},
+		"labelColor": {
 			"type": "string"
 		},
 		"name": {
@@ -98,6 +115,10 @@
 			"type": "string"
 		}
 	},
+	"usesContext": [
+		"form-block/radio-group-name",
+		"form-block/radio-group-required"
+	],
 	"selectors": {
 		"border": ".wp-block-form-block-input input",
 		"color": ".wp-block-form-block-input input",
@@ -122,6 +143,10 @@
 			"background": true,
 			"gradients": true,
 			"text": true,
+			"__experimentalDefaultControls": {
+				"background": true,
+				"text": true
+			},
 			"__experimentalSkipSerialization": true
 		},
 		"html": false,

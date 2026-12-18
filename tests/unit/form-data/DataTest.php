@@ -67,6 +67,26 @@ final class DataTest extends TestCase {
 		);
 	}
 
+	public function test_get_submit_object_data_passes_term_id_as_integer(): void {
+		Functions\when( 'get_term_field' )->justReturn( 'category' );
+		Functions\expect( 'get_term_link' )->once()->with( \Mockery::isSame( 7 ) )->andReturn( 'https://example.org/term' );
+
+		$this->assertSame(
+			[ 'title' => 'category', 'url' => 'https://example.org/term' ],
+			Data::get_submit_object_data( [ '_object_id' => '7', '_object_type' => 'WP_Term' ] )
+		);
+	}
+
+	public function test_get_submit_object_data_returns_default_for_missing_term(): void {
+		Functions\when( 'get_term_field' )->justReturn( new \stdClass() );
+		Functions\when( 'get_term_link' )->justReturn( new \stdClass() );
+
+		$this->assertSame(
+			[ 'title' => '', 'url' => '' ],
+			Data::get_submit_object_data( [ '_object_id' => '999', '_object_type' => 'WP_Term' ] )
+		);
+	}
+
 	public function test_get_submit_object_data_returns_default_for_unknown_type(): void {
 		$this->assertSame(
 			[ 'title' => '', 'url' => '' ],

@@ -28,16 +28,14 @@ final class Field {
 	 * @return	array The field data
 	 */
 	public static function get_by_name( string $name, array $fields, string $mode = 'single' ): array {
-		Form_Block::get_instance()->reset_block_name_attributes();
 		$fields_list = [];
-		$uniqueness = $mode === 'all' ? 'non-unique' : 'unique';
 		
 		foreach ( $fields as $field ) {
 			if ( ! \is_array( $field ) ) {
 				continue;
 			}
 			
-			if ( $name !== Form_Block::get_instance()->get_block_name_attribute( $field, $uniqueness ) ) {
+			if ( $name !== Form_Block::get_instance()->get_block_name_attribute( $field ) ) {
 				continue;
 			}
 			
@@ -116,6 +114,7 @@ final class Field {
 	 * @return	string Formatted output
 	 */
 	private static function format_output( mixed $value, string $label, array $field, int $level = 0, string $format_type = 'plain' ): string {
+		$escape = static fn( string $text ): string => $format_type === 'plain' ? $text : \esc_html( $text );
 		$output = '';
 		$prefix = \str_repeat( ' ', ( $level > 0 ? $level - 1 : $level ) * 2 ) . ( $level > 0 ? '- ' : '' );
 		
@@ -129,7 +128,7 @@ final class Field {
 				$output .= $prefix . \esc_html( $label ) . \PHP_EOL;
 			}
 			else {
-				$output .= "{$prefix}{$label}:" . \PHP_EOL;
+				$output .= $prefix . $escape( $label ) . ':' . \PHP_EOL;
 			}
 			
 			foreach ( $value as $key => $sub_value ) {
@@ -166,10 +165,10 @@ final class Field {
 				}
 				
 				if ( $format_type === 'html' ) {
-					$output .= '<dt>' . $prefix . \esc_html( $label ) . ':</dt>' . \PHP_EOL . '<dd>' . $value . '</dd>' . \PHP_EOL;
+					$output .= '<dt>' . $prefix . \esc_html( $label ) . ':</dt>' . \PHP_EOL . '<dd>' . \esc_html( $value ) . '</dd>' . \PHP_EOL;
 				}
 				else if ( $format_type === 'escape' ) {
-					$output .= $prefix . \esc_html( $label ) . ':' . \PHP_EOL . '<dd>' . $value . '</dd>' . \PHP_EOL;
+					$output .= $prefix . \esc_html( $label ) . ':' . \PHP_EOL . '<dd>' . \esc_html( $value ) . '</dd>' . \PHP_EOL;
 				}
 				else {
 					$output .= "{$prefix}{$label}:" . \PHP_EOL . $value . \PHP_EOL;
@@ -219,10 +218,10 @@ final class Field {
 					}
 				}
 				
-				$output .= $value . \PHP_EOL;
+				$output .= $escape( $value ) . \PHP_EOL;
 			}
 			else {
-				$output .= $value . \PHP_EOL;
+				$output .= $escape( $value ) . \PHP_EOL;
 			}
 		}
 		else if ( empty( $value ) ) {
@@ -232,7 +231,7 @@ final class Field {
 			$output .= '<dt></dt><dd>' . $prefix . \esc_html( $value ) . '</dd>' . \PHP_EOL;
 		}
 		else {
-			$output .= "{$prefix}{$value}" . \PHP_EOL;
+			$output .= $prefix . $escape( $value ) . \PHP_EOL;
 		}
 		
 		return $output;
@@ -539,15 +538,15 @@ final class Field {
 					continue;
 				}
 				
-				$subfields_output = $this->get_output( $field['fields'], $post_fields, $level + 1, 'escape' );
+				$subfields_output = $this->get_output( $field['fields'], $post_fields, $level + 1, $format_type === 'plain' ? 'plain' : 'escape' );
 				
 				if ( \trim( $subfields_output ) ) {
 					if ( $format_type === 'html' ) {
-						$current_output .= '<dt>' . $legend . ':</dt>' . \PHP_EOL;
+						$current_output .= '<dt>' . \esc_html( $legend ) . ':</dt>' . \PHP_EOL;
 						$current_output .= '<dd>';
 					}
 					else {
-						$current_output .= $legend . ':' . \PHP_EOL;
+						$current_output .= ( $format_type === 'plain' ? $legend : \esc_html( $legend ) ) . ':' . \PHP_EOL;
 					}
 					
 					$current_output .= $subfields_output;
@@ -614,7 +613,7 @@ final class Field {
 				
 				if ( $format_type === 'html' ) {
 					$return_value = '<dt>' . \__( 'Checked:', 'form-block' ) . '</dt>';
-					$return_value .= '<dd>' . $label . '</dd>';
+					$return_value .= '<dd>' . \esc_html( $label ) . '</dd>';
 				}
 				else {
 					/* translators: form field title */
@@ -653,11 +652,11 @@ final class Field {
 				}
 				else if ( $format_type === 'html' && $level === 0 ) {
 					$return_value = '<dt>' . \esc_html__( 'Selected:', 'form-block' ) . '</dt>';
-					$return_value .= '<dd>' . $label . '</dd>';
+					$return_value .= '<dd>' . \esc_html( $label ) . '</dd>';
 				}
 				else {
 					/* translators: form field title or value */
-					$return_value = \sprintf( \esc_html__( 'Selected: %s', 'form-block' ), $label );
+					$return_value = \sprintf( \esc_html__( 'Selected: %s', 'form-block' ), $format_type === 'html' ? \esc_html( $label ) : $label );
 				}
 			}
 			
@@ -729,14 +728,16 @@ final class Field {
 	/**
 	 * Get the field title of a list of fields by its name.
 	 * 
+	 * @since	1.9.0 Deprecated third parameter
+	 * 
 	 * @param	string	$name The name to search for
 	 * @param	array	$fields The fields to search in
-	 * @param	bool	$reset_name_attributes Whether to reset the block name attributes
+	 * @param	bool	$reset_name_attributes Deprecated parameter
 	 * @return	string The field title or the field name, if title cannot be found
 	 */
 	public static function get_title_by_name( string $name, array $fields, bool $reset_name_attributes = true ): string {
-		if ( $reset_name_attributes ) {
-			Form_Block::get_instance()->reset_block_name_attributes();
+		if ( $reset_name_attributes !== true ) {
+			\_deprecated_argument( __METHOD__, '1.9.0' );
 		}
 		
 		foreach ( $fields as $field ) {
@@ -747,9 +748,14 @@ final class Field {
 			}
 			
 			if ( ! empty( $field['fields'] ) ) {
-				$field_title = self::get_title_by_name( $name, $field['fields'], false );
+				$field_title = self::get_title_by_name( $name, $field['fields'] );
 				
 				if ( $field_title !== $name ) {
+					// the label is just the one of a single option
+					if ( ( $field['block_type'] ?? '' ) === 'radio-group' ) {
+						return $field['legend']['textContent'] ?? $field_title;
+					}
+					
 					return $field_title;
 				}
 			}

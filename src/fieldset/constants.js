@@ -10,6 +10,7 @@ export const ALLOWED_BLOCKS = applyFilters(
 		'core/group',
 		'core/paragraph',
 		'form-block/input',
+		'form-block/radio-group',
 		'form-block/select',
 		'form-block/textarea',
 	]

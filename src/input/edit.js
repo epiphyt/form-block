@@ -15,8 +15,12 @@ import clsx from 'clsx';
 import Controls from './controls';
 import { isAllowedAttribute } from './html-data';
 import { CustomDate, isCustomDate } from './modules/custom-date';
+import useRadioGroupVariation from './radio-group-variation';
+import useRadioOption from './radio-option';
 import FormBlockTextControl from '../components/text-control';
-import { stripSpecialChars } from '../data/util';
+import { getFieldSizingClassName } from '../controls/field-sizing';
+import { getLabelColorProps } from '../controls/label-color';
+import { stripHtml, stripSpecialChars } from '../data/util';
 
 export default function InputEdit( props ) {
 	const { attributes, setAttributes } = props;
@@ -77,11 +81,21 @@ export default function InputEdit( props ) {
 		width,
 	};
 	const isButton = type === 'reset' || type === 'submit';
+	const isRadioOption = useRadioOption( props );
+	const labelColorProps = getLabelColorProps( attributes );
 	const nameControlRef = useRef( null );
 
-	blockProps.className = clsx( blockProps.className, 'is-type-' + type, {
-		'wp-block-button': isButton,
-	} );
+	useRadioGroupVariation( props );
+
+	blockProps.className = clsx(
+		blockProps.className,
+		'is-type-' + type,
+		isAllowedAttribute( type, 'fieldSizing' ) &&
+			getFieldSizingClassName( attributes ),
+		{
+			'wp-block-button': isButton,
+		}
+	);
 
 	if ( type === 'hidden' ) {
 		elementProps.help = __(
@@ -97,13 +111,19 @@ export default function InputEdit( props ) {
 
 	return (
 		<div { ...blockProps }>
-			<Controls nameControlRef={ nameControlRef } { ...props } />
+			<Controls
+				isRadioOption={ isRadioOption }
+				nameControlRef={ nameControlRef }
+				{ ...props }
+			/>
 
 			{ type === 'checkbox' || type === 'radio' ? (
 				<Flex>
 					<FlexItem>
 						<TextControl
 							onChange={ ( value ) => setAttributes( { value } ) }
+							// let the label receive the focus on insertion
+							tabIndex={ isRadioOption ? -1 : undefined }
 							{ ...elementProps }
 						/>
 					</FlexItem>
@@ -111,24 +131,35 @@ export default function InputEdit( props ) {
 					{ isAllowedAttribute( type, 'label' ) ? (
 						<FlexBlock>
 							<RichText
-								className="form-block__label"
+								className={ clsx(
+									'form-block__label',
+									labelColorProps.className
+								) }
 								onChange={ ( newLabel ) => {
-									const oldLabel = label;
+									const oldLabel = label || '';
 
 									setAttributes( { label: newLabel } );
 
-									if ( ! value || value === oldLabel ) {
-										setAttributes( { value: newLabel } );
+									if (
+										! value ||
+										value === oldLabel ||
+										value === stripHtml( oldLabel )
+									) {
+										setAttributes( {
+											value: stripHtml( newLabel ),
+										} );
 									}
 								} }
 								placeholder={ __( 'Label', 'form-block' ) }
+								style={ labelColorProps.style }
 								tagName="label"
 								value={ label || '' }
 							/>
 						</FlexBlock>
 					) : null }
 
-					{ isAllowedAttribute( type, 'required' ) ? (
+					{ ! isRadioOption &&
+					isAllowedAttribute( type, 'required' ) ? (
 						<FlexItem>
 							<ToggleControl
 								checked={ !! required }
@@ -149,7 +180,10 @@ export default function InputEdit( props ) {
 							{ isAllowedAttribute( type, 'label' ) ? (
 								<FlexBlock>
 									<RichText
-										className="form-block__label"
+										className={ clsx(
+											'form-block__label',
+											labelColorProps.className
+										) }
 										onChange={ ( label ) =>
 											setAttributes( { label } )
 										}
@@ -157,6 +191,7 @@ export default function InputEdit( props ) {
 											'Label',
 											'form-block'
 										) }
+										style={ labelColorProps.style }
 										tagName="label"
 										value={ label || '' }
 									/>

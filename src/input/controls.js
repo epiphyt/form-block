@@ -2,6 +2,7 @@ import { InspectorControls } from '@wordpress/block-editor';
 import {
 	PanelBody,
 	SelectControl,
+	TextareaControl,
 	TextControl,
 	ToggleControl,
 } from '@wordpress/components';
@@ -9,6 +10,7 @@ import { useState } from '@wordpress/element';
 import { addFilter, applyFilters } from '@wordpress/hooks';
 import { __, _x } from '@wordpress/i18n';
 
+import FieldSizingControl from '../controls/field-sizing';
 import { getLabel } from '../controls/label';
 import { attributes as inputAttributes } from '../data/attributes';
 import Autocomplete from '../data/autocomplete/control';
@@ -20,6 +22,7 @@ import { autoAssign } from '../data/autocomplete/auto-assign';
 export default function Controls( props ) {
 	const {
 		attributes: { autoComplete, name, label, type },
+		isRadioOption,
 		nameControlRef,
 		setAttributes,
 	} = props;
@@ -48,6 +51,10 @@ export default function Controls( props ) {
 		},
 		{
 			attributeName: 'pattern',
+			attributes: {},
+		},
+		{
+			attributeName: 'dataList',
 			attributes: {},
 		},
 		{
@@ -187,6 +194,34 @@ export default function Controls( props ) {
 						) }
 					/>
 				);
+			case 'textarea':
+				return (
+					<TextareaControl
+						className="form-block__block-control"
+						help={ help || null }
+						key={ key }
+						label={ getLabel(
+							attributeName,
+							isHelpOpen,
+							setIsHelpOpen
+						) }
+						onChange={ ( newValue ) =>
+							updateValue(
+								getSanitizedAttributeValue(
+									newValue,
+									attributes
+								),
+								attributeName
+							)
+						}
+						value={
+							getSanitizedAttributeValue(
+								props.attributes[ attributeName ],
+								attributes
+							) || ''
+						}
+					/>
+				);
 			case 'toggle':
 				return (
 					<ToggleControl
@@ -252,36 +287,49 @@ export default function Controls( props ) {
 	} );
 
 	return (
-		<InspectorControls>
-			<PanelBody>
-				<TextControl
-					help={
-						! name
-							? __(
-									'The name is auto-generated from the label.',
-									'form-block'
-							  )
-							: __(
-									'The name has been set manually.',
-									'form-block'
-							  )
-					}
-					label={ _x( 'Name', 'HTML attribute name', 'form-block' ) }
-					onChange={ ( name ) =>
-						setAttributes( {
-							name: stripSpecialChars( name, false ),
-						} )
-					}
-					ref={ nameControlRef }
-					value={ nameAttribute }
-				/>
-				{ controls.map( ( control, index ) =>
-					getControl( control, type, index )
-				) }
-				{ React.isValidElement( formBlockControls )
-					? formBlockControls
-					: null }
-			</PanelBody>
-		</InspectorControls>
+		<>
+			<InspectorControls>
+				<PanelBody>
+					{ ! isRadioOption ? (
+						<TextControl
+							help={
+								! name
+									? __(
+											'The name is auto-generated from the label.',
+											'form-block'
+									  )
+									: __(
+											'The name has been set manually.',
+											'form-block'
+									  )
+							}
+							label={ _x(
+								'Name',
+								'HTML attribute name',
+								'form-block'
+							) }
+							onChange={ ( name ) =>
+								setAttributes( {
+									name: stripSpecialChars( name, false ),
+								} )
+							}
+							ref={ nameControlRef }
+							value={ nameAttribute }
+						/>
+					) : null }
+					{ controls.map( ( control, index ) =>
+						getControl( control, type, index )
+					) }
+					{ React.isValidElement( formBlockControls )
+						? formBlockControls
+						: null }
+				</PanelBody>
+			</InspectorControls>
+			{ isAllowedAttribute( type, 'fieldSizing' ) ? (
+				<InspectorControls group="dimensions">
+					<FieldSizingControl { ...props } />
+				</InspectorControls>
+			) : null }
+		</>
 	);
 }

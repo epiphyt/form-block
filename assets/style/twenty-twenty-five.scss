@@ -22,7 +22,7 @@
 	:where(input[type="reset"]),
 	:where(input[type="submit"]) {
 		align-self: flex-start;
-		border-radius: 5px;
+		border-radius: 9999px;
 	}
 	
 	:where(select) {
@@ -54,6 +54,7 @@
 	}
 }
 
-.wp-block-form-block-fieldset {
+.wp-block-form-block-fieldset,
+.wp-block-form-block-radio-group {
 	border: 1px solid #949494;
 }

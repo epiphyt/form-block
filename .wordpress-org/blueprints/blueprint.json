@@ -1,17 +1,14 @@
 {
 	"$schema": "https://playground.wordpress.net/blueprint-schema.json",
-	"features": {
-		"networking": true
-	},
-	"landingPage": "/wp-admin/post-new.php?post_type=page",
-	"phpExtensionBundles": [
-		"kitchen-sink"
+	"landingPage": "/",
+	"login": true,
+	"plugins": [
+		"form-block"
 	],
 	"steps": [
 		{
-			"step": "login",
-			"username": "admin",
-			"password": "password"
+			"step": "runPHP",
+			"code": "<?php\nrequire_once '/wordpress/wp-load.php';\n\nuse epiphyt\\Form_Block\\form_data\\Field;\nuse epiphyt\\Form_Block\\submissions\\Submission_Handler;\n\n$form_id = '19a0439a-8cb6-4623-9965-12a8458f0f8f';\n$content = <<<'HTML'\n<!-- wp:paragraph -->\n<p>This is a contact form created with Form Block. Submissions are stored in the dashboard under <em>Tools &gt; Form Submissions</em>.</p>\n<!-- /wp:paragraph -->\n\n<!-- wp:form-block/form {\"formId\":\"19a0439a-8cb6-4623-9965-12a8458f0f8f\"} -->\n<form class=\"wp-block-form-block-form\" enctype=\"multipart/form-data\" novalidate><!-- wp:form-block/input -->\n<div class=\"wp-block-form-block-input form-block__element is-type-text\"><input type=\"text\" required spellcheck=\"true\" class=\"\"/><label class=\"form-block__label is-input-label\"><span class=\"form-block__label-content\">Name</span><span class=\"is-required\" aria-hidden=\"true\">*</span></label></div>\n<!-- /wp:form-block/input -->\n\n<!-- wp:form-block/input {\"isReplyTo\":true} -->\n<div class=\"wp-block-form-block-input form-block__element is-type-email\"><input type=\"email\" required spellcheck=\"true\" class=\"\"/><label class=\"form-block__label is-input-label\"><span class=\"form-block__label-content\">Email Address</span><span class=\"is-required\" aria-hidden=\"true\">*</span></label></div>\n<!-- /wp:form-block/input -->\n\n<!-- wp:form-block/input -->\n<div class=\"wp-block-form-block-input form-block__element is-type-tel\"><input type=\"tel\" spellcheck=\"true\" class=\"\"/><label class=\"form-block__label is-input-label\"><span class=\"form-block__label-content\">Phone</span></label></div>\n<!-- /wp:form-block/input -->\n\n<!-- wp:form-block/textarea -->\n<div class=\"wp-block-form-block-textarea form-block__element\"><textarea class=\"\" rows=\"4\" spellcheck=\"true\"></textarea><label class=\"form-block__label is-textarea-label\"><span class=\"form-block__label-content\">Message</span></label></div>\n<!-- /wp:form-block/textarea -->\n\n<!-- wp:form-block/input -->\n<div class=\"wp-block-form-block-input form-block__element is-type-submit wp-block-button\"><input type=\"submit\" value=\"Submit\" class=\"wp-block-button__link wp-element-button\"/></div>\n<!-- /wp:form-block/input --></form>\n<!-- /wp:form-block/form -->\nHTML;\n\n// an admin user is required to keep the form markup unfiltered\nwp_set_current_user( 1 );\n\n$page_id = wp_insert_post( [\n\t'post_content' => wp_slash( $content ),\n\t'post_status' => 'publish',\n\t'post_title' => 'Contact',\n\t'post_type' => 'page',\n] );\n\nupdate_option( 'show_on_front', 'page' );\nupdate_option( 'page_on_front', $page_id );\n\n$fields = [\n\tField::get_name_by_label( 'Name' ) => 'Jane Doe',\n\tField::get_name_by_label( 'Email Address' ) => 'jane.doe@example.com',\n\tField::get_name_by_label( 'Phone' ) => '+1 555 0123',\n\tField::get_name_by_label( 'Message' ) => \"Hello there,\\nI'd like to know more about Form Block. Can I store submissions in the dashboard?\\n\\nThanks!\",\n];\n\n// the submission source is read from the raw request data\n$_POST = $fields + [\n\t'_form_id' => $form_id,\n\t'_object_id' => (string) $page_id,\n\t'_object_type' => 'WP_Post',\n];\n\nSubmission_Handler::create_submission(\n\t$form_id,\n\t$fields,\n\t[\n\t\t'local' => [],\n\t\t'validated' => [],\n\t]\n);\n"
 		}
 	]
 }

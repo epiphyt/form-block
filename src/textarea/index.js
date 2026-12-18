@@ -11,6 +11,7 @@ import { textarea } from './icon';
 import TextareaSave from './save';
 import transforms from './transforms';
 import meta from './block.json';
+import { registerLabelColorControl } from '../controls/label-color';
 
 import './editor.scss';
 
@@ -22,3 +23,5 @@ registerBlockType( meta, {
 	deprecated,
 	transforms,
 } );
+
+registerLabelColorControl( meta.name );

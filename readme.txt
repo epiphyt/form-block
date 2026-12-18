@@ -2,7 +2,7 @@
 Contributors: epiphyt, kittmedia
 Tags: form, contact form, gutenberg, block editor, accessibility
 Requires at least: 6.7
-Stable tag: 1.8.3
+Stable tag: 1.9.0
 Tested up to: 7.2
 Requires PHP: 7.4
 License: GPL2
@@ -39,7 +39,6 @@ After submission, the form data will be sent to the email address you have set i
 There is much more planned for Form Block. Here is a small selection of features that are coming soon:
 
 * [Antispam Bee](https://wordpress.org/plugins/antispam-bee/) integration
-* Custom date picker
 * More customization options
 
 = Pro version =
@@ -47,12 +46,13 @@ There is much more planned for Form Block. Here is a small selection of features
 There is also a Pro version of Form Block available. It offers additional features, such as:
 
 * Extended server-side validation
+* Advanced functionality for accessibility
 * Custom recipient(s) for each form
 * Custom form action
 * Upload via drag and drop
 * Field dependencies
 * Multi-step forms with sections
-* Advanced functionality for accessibility
+* Form submission statistics
 
 You can find more information at [https://formblock.pro/en/](https://formblock.pro/en/).
 
@@ -107,6 +107,31 @@ If you find an issue, please don't hesitate to contact me via the support forums
 You can report security bugs through the Patchstack Vulnerability Disclosure Program. The Patchstack team help validate, triage and handle any security vulnerabilities. [Report a security vulnerability.](https://patchstack.com/database/vdp/form-block)
 
 == Changelog ==
+
+= 1.9.0 =
+* Added: Radio group block to connect multiple radio buttons
+* Added: Optional date picker for date fields with separate inputs (with and without time)
+* Added: Suggested values for input fields, which are displayed while filling out the field ("data list")
+* Added: Input, select and textarea fields can automatically adjust their size to their content
+* Added: Custom label color for input, select and textarea fields
+* Added: Reject submissions containing words from the **Disallowed Comment Keys** in **Settings > Discussion** (enabled by default, can be disabled in the settings)
+* Added: Link to the form submissions in the settings
+* Improved: Dates in emails and form submissions are now displayed in the common format of your language instead of a technical one like 2026-12-31
+* Improved: Date fields with separate inputs now display the current date as example instead of abbreviations like DD or YYYY
+* Improved: Newly uploaded files are now stored in a separate folder for each form
+* Improved: Buttons in forms now match the rounded button design in the theme Twenty Twenty-Five
+* Improved: The PHP extension "Document Object Model" (php-dom) is no longer required
+* Fixed: Deleting multiple form submissions in a row could delete the wrong submission
+* Fixed: The form submissions page could stop working after a form has been submitted on a category or tag page
+* Fixed: Textareas with a custom line wrap setting were displayed as invalid after reloading the editor
+* Fixed: Required fields with a custom pattern rejected valid values
+* Fixed: Special characters like & in labels were displayed incorrectly in emails
+* Fixed: HTML code was added to the value of a field if its label contained formatting like bold text
+* Security: Files can now only be uploaded via file upload fields
+* Security: Uploaded files are now also deleted if their form submission is deleted automatically
+* Security: Users can no longer overwrite forms they are not allowed to edit
+* Security: Submitted values of fields inside of groups are now also validated by the server
+* Security: Stricter handling of redirects, custom error messages, responses of custom form actions and displayed form submissions to prevent executing malicious code
 
 = 1.8.3 =
 * Security: Possible stored cross-site scripting via attributes of form fields ([CVE-2026-147298](https://www.cve.org/CVERecord?id=CVE-2026-147298))

@@ -18,15 +18,24 @@
 		"autoCompleteSection": {
 			"type": "string"
 		},
+		"customLabelColor": {
+			"type": "string"
+		},
 		"disabled": {
 			"attribute": "disabled",
 			"selector": "select",
 			"source": "attribute",
 			"type": "boolean"
 		},
+		"fieldSizing": {
+			"type": "boolean"
+		},
 		"label": {
 			"selector": ".form-block__label-content",
 			"source": "html",
+			"type": "string"
+		},
+		"labelColor": {
 			"type": "string"
 		},
 		"name": {
@@ -98,6 +107,10 @@
 			"background": true,
 			"gradients": true,
 			"text": true,
+			"__experimentalDefaultControls": {
+				"background": true,
+				"text": true
+			},
 			"__experimentalSkipSerialization": true
 		},
 		"html": false,

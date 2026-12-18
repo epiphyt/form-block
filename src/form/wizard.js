@@ -189,6 +189,15 @@ export default function Wizard( props ) {
 					}
 
 					switch ( fieldType ) {
+						case 'radio':
+							blocks.push( [
+								'form-block/radio-group',
+								{
+									isRequired,
+									legend: fieldLabel,
+								},
+							] );
+							break;
 						case 'select':
 							blocks.push( [
 								'form-block/select',

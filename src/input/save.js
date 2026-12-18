@@ -7,7 +7,9 @@ import {
 } from '@wordpress/block-editor';
 import clsx from 'clsx';
 
-import { getAllowedAttributes } from './html-data';
+import { getAllowedAttributes, isAllowedAttribute } from './html-data';
+import { getFieldSizingClassName } from '../controls/field-sizing';
+import { getLabelColorProps } from '../controls/label-color';
 
 export default function InputSave( props ) {
 	const {
@@ -19,6 +21,7 @@ export default function InputSave( props ) {
 	} );
 	const borderProps = getBorderClassesAndStyles( props.attributes );
 	const colorProps = getColorClassesAndStyles( props.attributes );
+	const labelColorProps = getLabelColorProps( props.attributes );
 	const shadowProps = getShadowClassesAndStyles( props.attributes );
 	let elementProps = {
 		name,
@@ -27,16 +30,25 @@ export default function InputSave( props ) {
 	const isButton = type === 'reset' || type === 'submit';
 
 	for ( const allowedAttribute of allowedAttributes ) {
-		if ( allowedAttribute === 'label' ) {
+		// these are no attributes of the input itself
+		if (
+			[ 'dataList', 'fieldSizing', 'label' ].includes( allowedAttribute )
+		) {
 			continue;
 		}
 
 		elementProps[ allowedAttribute ] = props.attributes[ allowedAttribute ];
 	}
 
-	blockProps.className = clsx( blockProps.className, 'is-type-' + type, {
-		'wp-block-button': isButton,
-	} );
+	blockProps.className = clsx(
+		blockProps.className,
+		'is-type-' + type,
+		isAllowedAttribute( type, 'fieldSizing' ) &&
+			getFieldSizingClassName( props.attributes ),
+		{
+			'wp-block-button': isButton,
+		}
+	);
 
 	elementProps.className = clsx(
 		borderProps.className,
@@ -59,7 +71,13 @@ export default function InputSave( props ) {
 				{ ...elementProps }
 			/>
 			{ type !== 'reset' && type !== 'submit' ? (
-				<label className="form-block__label is-input-label">
+				<label
+					className={ clsx(
+						'form-block__label is-input-label',
+						labelColorProps.className
+					) }
+					style={ labelColorProps.style }
+				>
 					<RichText.Content
 						className="form-block__label-content"
 						tagName="span"

@@ -4,10 +4,13 @@ namespace epiphyt\Form_Block\Tests\form_data;
 use epiphyt\Form_Block\form_data\Field;
 use epiphyt\Form_Block\Form_Block;
 use epiphyt\Form_Block\Tests\TestCase;
+use epiphyt\Form_Block\util\Array_Operations;
 use PHPUnit\Framework\Attributes\CoversClass;
+use PHPUnit\Framework\Attributes\DataProvider;
 use PHPUnit\Framework\Attributes\UsesClass;
 
 #[CoversClass( Field::class )]
+#[UsesClass( Array_Operations::class )]
 #[UsesClass( Form_Block::class )]
 final class FieldTest extends TestCase {
 	public function test_get_instance_returns_singleton(): void {
@@ -117,5 +120,64 @@ final class FieldTest extends TestCase {
 		$fields = [ [ 'name' => 'other', 'label' => 'Other' ] ];
 
 		$this->assertSame( '', Field::get_title_by_field( $field, $fields ) );
+	}
+
+	public function test_get_title_by_name_uses_legend_of_radio_group(): void {
+		$fields = [
+			[
+				'block_type' => 'radio-group',
+				'fields' => [
+					[ 'label' => 'Small', 'name' => 'size' ],
+					[ 'label' => 'Large', 'name' => 'size' ],
+				],
+				'legend' => [ 'textContent' => 'Size' ],
+			],
+		];
+
+		$this->assertSame( 'Size', Field::get_title_by_name( 'size', $fields ) );
+	}
+
+	public static function get_fields_with_html(): array {
+		$html = '<img src=x onerror=alert(1)>';
+		$input = [ 'block_type' => 'input', 'label' => $html, 'name' => 'a', 'type' => 'text' ];
+		$textarea = [ 'block_type' => 'textarea', 'label' => $html, 'name' => 'a' ];
+		$radio = [ 'block_type' => 'input', 'label' => $html, 'name' => 'a', 'type' => 'radio' ];
+		$radio_group = [ 'block_type' => 'radio-group', 'fields' => [ $radio ], 'legend' => [ 'textContent' => $html ] ];
+		$fieldset = [ 'block_type' => 'fieldset', 'legend' => [ 'textContent' => $html ] ];
+
+		return [
+			'fieldset' => [ $fieldset + [ 'fields' => [ $input ] ], $html ],
+			'fieldset with array value' => [ $fieldset + [ 'fields' => [ $textarea ] ], [ 'k' => $html ] ],
+			'fieldset with multiline value' => [ $fieldset + [ 'fields' => [ $textarea ] ], $html . \PHP_EOL . $html ],
+			'input' => [ $input, $html ],
+			'multiline value' => [ $textarea, $html . \PHP_EOL . $html ],
+			'named fieldset with array value' => [ $fieldset + [ 'fields' => [ $textarea ], 'label' => $html, 'name' => 'n' ], [ 'k' => $html ] ],
+			'radio group' => [ $radio_group, 'on' ],
+			'radio group in fieldset' => [ $fieldset + [ 'fields' => [ $radio_group ] ], 'on' ],
+		];
+	}
+
+	#[DataProvider( 'get_fields_with_html' )]
+	public function test_get_output_escapes_html( array $field, array|string $value ): void {
+		$output = Field::get_instance()->get_output( [ $field ], [ 'a' => $value ], 0, 'html' );
+
+		$this->assertStringContainsString( '&lt;img', $output );
+		$this->assertStringNotContainsString( '<img', $output );
+	}
+
+	public function test_get_output_does_not_escape_plain_text(): void {
+		$field = [
+			'block_type' => 'fieldset',
+			'fields' => [
+				[ 'block_type' => 'textarea', 'label' => 'Q&A', 'name' => 'a' ],
+			],
+			'legend' => [ 'textContent' => 'R&D' ],
+		];
+
+		$this->assertSame(
+			// values are indented with non-breaking spaces
+			"R&D:\n- Q&A:\n\u{00A0}\u{00A0}a & b\n\u{00A0}\u{00A0}c\n",
+			Field::get_instance()->get_output( [ $field ], [ 'a' => 'a & b' . \PHP_EOL . 'c' ] )
+		);
 	}
 }

@@ -55,13 +55,7 @@ final class Validation {
 			}
 		}
 		
-		\wp_send_json_error( [
-			'message' => \sprintf(
-				/* translators: field title */
-				\esc_html__( 'The following field is not allowed: %s', 'form-block' ),
-				\esc_html( Field::get_title_by_name( $name, $form_data['fields'] ) )
-			),
-		] );
+		self::reject_field( $name, $form_data );
 	}
 	
 	/**
@@ -176,8 +170,6 @@ final class Validation {
 	 * @return	array List of allowed name attributes
 	 */
 	private function get_allowed_names( array $form_data ): array {
-		Form_Block::get_instance()->reset_block_name_attributes();
-		
 		$allowed_names = $this->get_system_field_names();
 		$fields = $form_data['fields'];
 		
@@ -208,6 +200,34 @@ final class Validation {
 		 * @param	string[]	$system_field_names List of field names used by the system
 		 */
 		return (array) \apply_filters( 'form_block_system_field_names', $this->system_field_names );
+	}
+	
+	/**
+	 * Get all allowed field names of file fields.
+	 * 
+	 * @since	1.9.0
+	 * 
+	 * @param	array	$fields Fields data
+	 * @return	string[] List of allowed field names
+	 */
+	private static function get_allowed_file_field_names( array $fields ): array {
+		$allowed_names = [];
+		
+		foreach ( $fields as $field ) {
+			if ( ! \is_array( $field ) ) {
+				continue;
+			}
+			
+			if ( \strtolower( (string) ( $field['type'] ?? '' ) ) === 'file' ) {
+				$allowed_names = \array_merge( $allowed_names, self::get_allowed_field_names( $field ) );
+			}
+			
+			if ( ! empty( $field['fields'] ) ) {
+				$allowed_names = \array_merge( $allowed_names, self::get_allowed_file_field_names( $field['fields'] ) );
+			}
+		}
+		
+		return $allowed_names;
 	}
 	
 	/**
@@ -428,7 +448,9 @@ final class Validation {
 		
 		/** @var string $field_name */
 		foreach ( $_FILES as $field_name => $files ) { // phpcs:ignore WordPress.Security.NonceVerification.Missing
-			$this->by_allowed_names( $field_name, $form_data );
+			if ( ! \in_array( \preg_replace( '/-\d+$/', '', $field_name ), self::get_allowed_file_field_names( $form_data['fields'] ), true ) ) {
+				self::reject_field( $field_name, $form_data );
+			}
 			
 			if ( \is_array( $files['name'] ) ) {
 				// if multiple files, resort
@@ -495,16 +517,47 @@ final class Validation {
 	 * @return	array A list of errors
 	 */
 	public function get_errors( array $fields, array $form_data ): array {
-		$errors = [];
-		
 		if ( empty( $form_data['fields'] ) ) {
-			return $errors;
+			return [];
 		}
 		
-		foreach ( $form_data['fields'] as $field ) {
-			foreach ( $fields as $name => $value ) {
-				$field_title = '';
+		return $this->get_field_errors( $form_data['fields'], $fields, $form_data );
+	}
+	
+	/**
+	 * Get validation errors of a list of fields, including the ones inside of groups.
+	 * 
+	 * @since	1.9.0
+	 * 
+	 * @param	array	$form_fields List of fields to validate
+	 * @param	array	$fields Given fields from request
+	 * @param	array	$form_data Form data
+	 * @param	bool	$is_repeated Whether the fields are part of a repeater
+	 * @return	array A list of errors
+	 */
+	private function get_field_errors( array $form_fields, array $fields, array $form_data, bool $is_repeated = false ): array {
+		$errors = [];
+		
+		foreach ( $form_fields as $field ) {
+			if ( ! \is_array( $field ) ) {
+				continue;
+			}
+			
+			if ( ! empty( $field['fields'] ) ) {
+				$errors = \array_replace(
+					$errors,
+					$this->get_field_errors(
+						$field['fields'],
+						$fields,
+						$form_data,
+						$is_repeated || ( $field['block_type'] ?? '' ) === 'repeater'
+					)
+				);
 				
+				continue;
+			}
+			
+			foreach ( $fields as $name => $value ) {
 				if ( empty( $field['name'] ) ) {
 					$field_title = Field::get_title_by_name( $name, $form_data['fields'] );
 					
@@ -513,20 +566,35 @@ final class Validation {
 					}
 				}
 				else if ( $field['name'] === $name ) {
-					$field_title = $field['label'];
+					$field_title = ! empty( $field['label'] ) ? $field['label'] : $name;
 				}
-				
-				if ( empty( $field_title ) ) {
+				else {
 					continue;
 				}
 				
-				$field_errors = $this->by_attributes( $value, $field );
+				// a repeater submits a list of values per field
+				$values = $is_repeated && \is_array( $value ) ? $value : [ $value ];
 				
-				if ( ! empty( $field_errors ) ) {
-					$errors[ $name ] = [
-						'errors' => $field_errors,
-						'field_title' => $field_title,
-					];
+				foreach ( $values as $single_value ) {
+					// all options of a radio group share the same name, so ignore the ones not selected
+					if (
+						( $field['type'] ?? '' ) === 'radio'
+						&& isset( $field['value'] )
+						&& $field['value'] !== $single_value
+					) {
+						continue;
+					}
+					
+					$field_errors = $this->by_attributes( $single_value, $field );
+					
+					if ( ! empty( $field_errors ) ) {
+						$errors[ $name ] = [
+							'errors' => $field_errors,
+							'field_title' => $field_title,
+						];
+						
+						break;
+					}
 				}
 			}
 		}
@@ -545,6 +613,24 @@ final class Validation {
 		}
 		
 		return self::$instance;
+	}
+	
+	/**
+	 * Reject a request containing a field that is not allowed.
+	 * 
+	 * @since	1.9.0
+	 * 
+	 * @param	string	$name The field name
+	 * @param	array	$form_data The form data
+	 */
+	private static function reject_field( string $name, array $form_data ): void {
+		\wp_send_json_error( [
+			'message' => \sprintf(
+				/* translators: field title */
+				\esc_html__( 'The following field is not allowed: %s', 'form-block' ),
+				\esc_html( Field::get_title_by_name( $name, $form_data['fields'] ) )
+			),
+		] );
 	}
 	
 	/**

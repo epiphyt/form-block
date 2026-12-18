@@ -35,6 +35,25 @@
 		}
 	}
 	
+	&.has-field-sizing-content {
+		@supports (field-sizing: content) {
+			input,
+			select,
+			textarea {
+				field-sizing: content;
+			}
+			
+			input,
+			select {
+				align-self: flex-start;
+				box-sizing: border-box;
+				max-width: 100%;
+				min-width: min(5em, 100%); // keep empty fields usable
+				width: auto;
+			}
+		}
+	}
+	
 	&.is-type-hidden,
 	&.is-type-system,
 	&:last-child {
@@ -108,8 +127,14 @@
 	}
 }
 
-.wp-block-form-block-fieldset {
+.wp-block-form-block-fieldset,
+.wp-block-form-block-radio-group {
 	margin: 0 0 20px;
+}
+
+// the legend already marks the whole group as required
+.wp-block-form-block-radio-group .form-block__label > .is-required {
+	display: none;
 }
 
 @keyframes loading {

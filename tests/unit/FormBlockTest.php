@@ -17,7 +17,8 @@ final class FormBlockTest extends TestCase {
 		$this->assertSame( Form_Block::get_instance(), Form_Block::get_instance() );
 	}
 
-	public function test_get_unique_block_name_attribute_returns_name_first_time(): void {
+	public function test_get_unique_block_name_attribute_is_deprecated(): void {
+		Functions\expect( '_doing_it_wrong' )->twice();
 		$block = Form_Block::get_instance();
 		$block->reset_block_name_attributes();
 
@@ -25,6 +26,7 @@ final class FormBlockTest extends TestCase {
 	}
 
 	public function test_get_unique_block_name_attribute_appends_suffix_on_collision(): void {
+		Functions\when( '_doing_it_wrong' )->justReturn();
 		$block = Form_Block::get_instance();
 		$block->reset_block_name_attributes();
 
@@ -34,6 +36,7 @@ final class FormBlockTest extends TestCase {
 	}
 
 	public function test_get_unique_block_name_attribute_non_unique_mode_keeps_name(): void {
+		Functions\when( '_doing_it_wrong' )->justReturn();
 		$block = Form_Block::get_instance();
 		$block->reset_block_name_attributes();
 
@@ -43,6 +46,7 @@ final class FormBlockTest extends TestCase {
 	}
 
 	public function test_reset_block_name_attributes_clears_collisions(): void {
+		Functions\when( '_doing_it_wrong' )->justReturn();
 		$block = Form_Block::get_instance();
 		$block->reset_block_name_attributes();
 		$block->get_unique_block_name_attribute( 'email' );
@@ -52,31 +56,50 @@ final class FormBlockTest extends TestCase {
 	}
 
 	public function test_get_block_name_attribute_uses_name(): void {
-		$block = Form_Block::get_instance();
-		$block->reset_block_name_attributes();
-
-		$this->assertSame( 'field', $block->get_block_name_attribute( [ 'attrs' => [ 'name' => 'field' ] ] ) );
+		$this->assertSame( 'field', Form_Block::get_instance()->get_block_name_attribute( [ 'attrs' => [ 'name' => 'field' ] ] ) );
 	}
 
 	public function test_get_block_name_attribute_falls_back_to_label(): void {
-		$block = Form_Block::get_instance();
-		$block->reset_block_name_attributes();
-
-		$this->assertSame( 'my-label', $block->get_block_name_attribute( [ 'attrs' => [ 'label' => 'My Label' ] ] ) );
+		$this->assertSame( 'my-label', Form_Block::get_instance()->get_block_name_attribute( [ 'attrs' => [ 'label' => 'My Label' ] ] ) );
 	}
 
 	public function test_get_block_name_attribute_defaults_to_unknown(): void {
-		$block = Form_Block::get_instance();
-		$block->reset_block_name_attributes();
-
-		$this->assertSame( 'unknown', $block->get_block_name_attribute( [ 'attrs' => [] ] ) );
+		$this->assertSame( 'unknown', Form_Block::get_instance()->get_block_name_attribute( [ 'attrs' => [] ] ) );
 	}
 
 	public function test_get_block_name_attribute_wraps_field_only_data(): void {
+		$this->assertSame( 'field', Form_Block::get_instance()->get_block_name_attribute( [ 'name' => 'field' ] ) );
+	}
+
+	public function test_get_block_name_attribute_keeps_duplicate_names(): void {
+		$block = Form_Block::get_instance();
+		$block->get_block_name_attribute( [ 'name' => 'email' ] );
+
+		$this->assertSame( 'email', $block->get_block_name_attribute( [ 'name' => 'email' ] ) );
+	}
+
+	public function test_get_block_name_attribute_uniqueness_argument_is_deprecated(): void {
+		Functions\expect( '_deprecated_argument' )->twice();
+		Functions\when( '_doing_it_wrong' )->justReturn();
 		$block = Form_Block::get_instance();
 		$block->reset_block_name_attributes();
+		$block->get_block_name_attribute( [ 'name' => 'email' ], 'unique' );
 
-		$this->assertSame( 'field', $block->get_block_name_attribute( [ 'name' => 'field' ] ) );
+		$this->assertSame( 'email-2', $block->get_block_name_attribute( [ 'name' => 'email' ], 'unique' ) );
+	}
+
+	public function test_add_attributes_uses_unique_prefixed_id(): void {
+		Functions\expect( 'wp_unique_prefixed_id' )->once()->with( 'id-email-' )->andReturn( 'id-email-1' );
+		$content = '<div class="wp-block-form-block-input"><label><span class="form-block__label-content">Email</span></label><input type="email" name="email" /></div>';
+
+		$output = Form_Block::get_instance()->add_attributes( $content, [
+			'attrs' => [],
+			'blockName' => 'form-block/input',
+		] );
+
+		$this->assertStringContainsString( 'id="id-email-1"', $output );
+		$this->assertStringContainsString( 'for="id-email-1"', $output );
+		$this->assertStringContainsString( 'name="email"', $output );
 	}
 
 	public function test_set_allow_tags_ignores_non_post_context(): void {
@@ -112,6 +135,8 @@ final class FormBlockTest extends TestCase {
 		$tags = Form_Block::get_instance()->set_allow_tags( [], 'post' );
 
 		$this->assertArrayHasKey( 'enctype', $tags['form'] );
+		$this->assertArrayHasKey( 'id', $tags['datalist'] );
+		$this->assertArrayHasKey( 'list', $tags['input'] );
 		$this->assertArrayHasKey( 'required', $tags['input'] );
 		$this->assertArrayHasKey( 'for', $tags['label'] );
 		// the select block uses the label attribute for custom option labels
@@ -175,7 +200,7 @@ final class FormBlockTest extends TestCase {
 
 	#[DataProvider( 'provide_entity_encoded_attribute_markup' )]
 	public function test_add_attributes_keeps_entity_encoded_attributes_encoded( string $block_name, string $content ): void {
-		Form_Block::get_instance()->reset_block_name_attributes();
+		$this->stub_unique_prefixed_id();
 
 		$output = Form_Block::get_instance()->add_attributes( $content, [
 			'attrs' => [],
@@ -188,7 +213,7 @@ final class FormBlockTest extends TestCase {
 	}
 
 	public function test_add_attributes_sets_name_id_and_classes(): void {
-		Form_Block::get_instance()->reset_block_name_attributes();
+		$this->stub_unique_prefixed_id();
 		$content = '<div class="wp-block-form-block-input"><input type="email" name="email" class="custom"/><label class="form-block__label"><span class="form-block__label-content">Email</span></label></div>';
 
 		$output = Form_Block::get_instance()->add_attributes( $content, [
@@ -197,28 +222,13 @@ final class FormBlockTest extends TestCase {
 		] );
 
 		$this->assertSame(
-			'<div class="wp-block-form-block-input"><input id="id-email-2" type="email" name="email" class="custom form-block__source optional"/><label for="id-email-2" class="form-block__label"><span class="form-block__label-content">Email</span></label></div>',
+			'<div class="wp-block-form-block-input"><input id="id-email-1" type="email" name="email" class="custom form-block__source optional"/><label for="id-email-1" class="form-block__label"><span class="form-block__label-content">Email</span></label></div>',
 			$output
 		);
 	}
 
-	public function test_add_attributes_makes_id_unique(): void {
-		Form_Block::get_instance()->reset_block_name_attributes();
-		$content = '<div><input type="text" name="field"/><label><span class="form-block__label-content">Field</span></label></div>';
-		$block = [
-			'attrs' => [],
-			'blockName' => 'form-block/input',
-		];
-		Form_Block::get_instance()->add_attributes( $content, $block );
-
-		$output = Form_Block::get_instance()->add_attributes( $content, $block );
-
-		$this->assertStringContainsString( 'id="id-field-3"', $output );
-		$this->assertStringContainsString( 'for="id-field-3"', $output );
-	}
-
 	public function test_add_attributes_appends_brackets_for_multiple_values(): void {
-		Form_Block::get_instance()->reset_block_name_attributes();
+		$this->stub_unique_prefixed_id();
 
 		$output = Form_Block::get_instance()->add_attributes(
 			'<div><input type="file" name="files" multiple/></div>',
@@ -232,7 +242,7 @@ final class FormBlockTest extends TestCase {
 	}
 
 	public function test_add_attributes_keeps_name_for_multiple_emails(): void {
-		Form_Block::get_instance()->reset_block_name_attributes();
+		$this->stub_unique_prefixed_id();
 
 		$output = Form_Block::get_instance()->add_attributes(
 			'<div><input type="email" name="emails" multiple/></div>',
@@ -246,7 +256,7 @@ final class FormBlockTest extends TestCase {
 	}
 
 	public function test_add_attributes_adds_missing_name(): void {
-		Form_Block::get_instance()->reset_block_name_attributes();
+		$this->stub_unique_prefixed_id();
 
 		$output = Form_Block::get_instance()->add_attributes(
 			'<div><select><option>A</option></select></div>',
@@ -256,11 +266,11 @@ final class FormBlockTest extends TestCase {
 			]
 		);
 
-		$this->assertSame( '<div><select class="form-block__source optional" id="id-unknown-2" name="unknown"><option>A</option></select></div>', $output );
+		$this->assertSame( '<div><select class="form-block__source optional" id="id-unknown-1" name="unknown"><option>A</option></select></div>', $output );
 	}
 
 	public function test_add_attributes_removes_label_of_hidden_field(): void {
-		Form_Block::get_instance()->reset_block_name_attributes();
+		$this->stub_unique_prefixed_id();
 
 		$output = Form_Block::get_instance()->add_attributes(
 			'<div class="wp-block-form-block-input"><input type="hidden" name="secret" value="1"/><label class="form-block__label"><span class="form-block__label-content">Secret <strong>field</strong></span></label></div>',
@@ -270,11 +280,11 @@ final class FormBlockTest extends TestCase {
 			]
 		);
 
-		$this->assertSame( '<div class="wp-block-form-block-input"><input class="form-block__source optional" id="id-secret-2" type="hidden" name="secret" value="1"/></div>', $output );
+		$this->assertSame( '<div class="wp-block-form-block-input"><input class="form-block__source optional" id="id-secret-1" type="hidden" name="secret" value="1"/></div>', $output );
 	}
 
 	public function test_add_attributes_skips_optional_class_for_required_field(): void {
-		Form_Block::get_instance()->reset_block_name_attributes();
+		$this->stub_unique_prefixed_id();
 
 		$output = Form_Block::get_instance()->add_attributes(
 			'<div><input type="text" name="field" required/></div>',
@@ -288,7 +298,7 @@ final class FormBlockTest extends TestCase {
 	}
 
 	public function test_add_attributes_sets_validation_attributes(): void {
-		Form_Block::get_instance()->reset_block_name_attributes();
+		$this->stub_unique_prefixed_id();
 
 		$output = Form_Block::get_instance()->add_attributes(
 			'<div><input type="number" name="field" min="1" max="10" minlength="" maxlength="5" pattern=" [0-9]+ " capture=""/></div>',
@@ -306,7 +316,7 @@ final class FormBlockTest extends TestCase {
 	}
 
 	public function test_add_attributes_prefixes_autocomplete_section(): void {
-		Form_Block::get_instance()->reset_block_name_attributes();
+		$this->stub_unique_prefixed_id();
 
 		$output = Form_Block::get_instance()->add_attributes(
 			'<div><input type="text" name="field" autocomplete="email"/></div>',
@@ -319,5 +329,12 @@ final class FormBlockTest extends TestCase {
 		);
 
 		$this->assertStringContainsString( 'autocomplete="section-&quot;billing&quot; email"', $output );
+	}
+
+	/**
+	 * Stub wp_unique_prefixed_id() with a predictable suffix.
+	 */
+	private function stub_unique_prefixed_id(): void {
+		Functions\when( 'wp_unique_prefixed_id' )->alias( static fn( string $prefix ): string => $prefix . '1' );
 	}
 }

@@ -24,15 +24,24 @@
 			"source": "attribute",
 			"type": "string"
 		},
+		"customLabelColor": {
+			"type": "string"
+		},
 		"disabled": {
 			"attribute": "disabled",
 			"selector": "textarea",
 			"source": "attribute",
 			"type": "boolean"
 		},
+		"fieldSizing": {
+			"type": "boolean"
+		},
 		"label": {
 			"selector": ".form-block__label-content",
 			"source": "html",
+			"type": "string"
+		},
+		"labelColor": {
 			"type": "string"
 		},
 		"name": {
@@ -81,7 +90,7 @@
 		"wrap": {
 			"attribute": "wrap",
 			"selector": "textarea",
-			"source": "text",
+			"source": "attribute",
 			"type": "string"
 		}
 	},
@@ -109,6 +118,10 @@
 			"background": true,
 			"gradients": true,
 			"text": true,
+			"__experimentalDefaultControls": {
+				"background": true,
+				"text": true
+			},
 			"__experimentalSkipSerialization": true
 		},
 		"html": false,
