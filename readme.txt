@@ -76,7 +76,7 @@ You can find the documentation for Form Block at [docs.epiph.yt](https://docs.ep
 
 = Where can I find the settings? =
 
-The settings can be found in **Settings > Writing > Form Block**.
+The settings can be found in **Settings > Form Block**. After at least one form was submitted, you can find the form submissions in **Tools > Form Submissions**.
 
 = Where will submitted forms be sent to? =
 
