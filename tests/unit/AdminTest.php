@@ -83,6 +83,22 @@ final class AdminTest extends TestCase {
 		$this->assertArrayHasKey( 'pro', $tabs );
 	}
 
+	public function test_screen_options_are_registered_for_submissions_page(): void {
+		require_once \dirname( __DIR__, 2 ) . '/vendor/roots/wordpress-no-content/wp-admin/includes/class-wp-screen.php';
+
+		$screen = ( new \ReflectionClass( \WP_Screen::class ) )->newInstanceWithoutConstructor();
+		Functions\when( 'get_current_screen' )->justReturn( $screen );
+		Functions\expect( 'add_screen_option' )->once()->with( 'per_page', \Mockery::type( 'array' ) );
+
+		( new Admin() )->init();
+		$this->assertNotFalse( \has_action( 'load-tools_page_form-block-submissions', [ Admin::class, 'register_screen_options' ] ) );
+
+		$screen->id = 'settings_page_form-block';
+		Admin::register_screen_options();
+		$screen->id = 'tools_page_form-block-submissions';
+		Admin::register_screen_options();
+	}
+
 	public function test_save_per_page_screen_option_returns_value(): void {
 		$this->assertSame( 25, Admin::save_per_page_screen_option( false, 'submissions_per_page', 25 ) );
 	}

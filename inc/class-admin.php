@@ -27,7 +27,7 @@ final class Admin {
 		\add_action( 'admin_init', [ $this, 'register_options' ] );
 		\add_action( 'admin_menu', [ self::class, 'register_options_page' ] );
 		\add_action( 'enqueue_block_editor_assets', [ $this, 'block_assets' ] );
-		\add_action( 'load-settings_page_' . self::PAGE_NAME, [ self::class, 'register_screen_options' ] );
+		\add_action( 'load-tools_page_' . Submission_Page::NAME, [ self::class, 'register_screen_options' ] );
 		\add_filter( 'plugin_row_meta', [ self::class, 'render_plugin_documentation_link' ], 10, 2 );
 		\add_filter( 'set_screen_option_submissions_per_page', [ self::class, 'save_per_page_screen_option' ], 10, 3 );
 		\add_filter( 'wp_script_attributes', [ self::class, 'set_script_attributes' ] );
@@ -487,7 +487,7 @@ final class Admin {
 	public static function register_screen_options(): void {
 		$screen = \get_current_screen();
 		
-		if ( ! $screen instanceof \WP_Screen || $screen->id !== 'settings_page_' . self::PAGE_NAME ) {
+		if ( ! $screen instanceof \WP_Screen || $screen->id !== 'tools_page_' . Submission_Page::NAME ) {
 			return;
 		}
 		
