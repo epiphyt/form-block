@@ -193,7 +193,7 @@ final class Submission_List_Table extends WP_List_Table {
 	/**
 	 * Get table data.
 	 * 
-	 * @return	array{array{data: mixed[], date: string, id: string, label?: string}} Table data
+	 * @return	array{array{data: mixed[], date: string, id: string, label?: string, timestamp: int}} Table data
 	 */
 	private static function get_data(): array {
 		$data = [];
@@ -217,6 +217,7 @@ final class Submission_List_Table extends WP_List_Table {
 					}
 				}
 				
+				$date = $submission->get_date_object();
 				$label = $submission->get_form_data( 'label' );
 				
 				if ( ! \is_string( $label ) || empty( $label ) ) {
@@ -228,6 +229,7 @@ final class Submission_List_Table extends WP_List_Table {
 					'date' => $submission->get_date(),
 					'id' => $form_id . '/' . $key,
 					'label' => $label,
+					'timestamp' => $date !== null ? $date->getTimestamp() : 0,
 				];
 			}
 		}
@@ -308,8 +310,8 @@ final class Submission_List_Table extends WP_List_Table {
 	/**
 	 * Sort items.
 	 * 
-	 * @param	array{data: mixed[], date: string, id: string}	$a First item
-	 * @param	array{data: mixed[], date: string, id: string}	$b Second item
+	 * @param	array{data: mixed[], date: string, id: string, timestamp: int}	$a First item
+	 * @param	array{data: mixed[], date: string, id: string, timestamp: int}	$b Second item
 	 * @return	int Sorting order of these items
 	 */
 	private static function sort_items( array $a, array $b ): int {
@@ -319,7 +321,8 @@ final class Submission_List_Table extends WP_List_Table {
 		// phpcs:enable WordPress.Security.NonceVerification.Recommended
 		
 		if ( $orderby === 'date' ) {
-			$result = \strtotime( $a[ $orderby ] ) - \strtotime( $b[ $orderby ] );
+			// the date itself is localized and thus cannot be parsed
+			$result = $a['timestamp'] <=> $b['timestamp'];
 		}
 		else {
 			$result = \strnatcmp( $a[ $orderby ], $b[ $orderby ] );
