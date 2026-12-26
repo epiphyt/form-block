@@ -217,7 +217,6 @@ final class Submission_List_Table extends WP_List_Table {
 					}
 				}
 				
-				$date = $submission->get_date_object();
 				$label = $submission->get_form_data( 'label' );
 				
 				if ( ! \is_string( $label ) || empty( $label ) ) {
@@ -229,7 +228,7 @@ final class Submission_List_Table extends WP_List_Table {
 					'date' => $submission->get_date(),
 					'id' => $form_id . '/' . $key,
 					'label' => $label,
-					'timestamp' => $date !== null ? $date->getTimestamp() : 0,
+					'timestamp' => (int) $submission->get_date( 'U' ),
 				];
 			}
 		}

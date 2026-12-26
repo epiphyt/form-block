@@ -51,7 +51,7 @@ final class SubmissionListTableTest extends TestCase {
 			'form_block_form_ids' => [ 'form-1' => [ 1 ] ],
 			'form_block_submissions_form-1' => $submissions,
 		][ $name ] ?? $default );
-		Functions\when( 'wp_date' )->alias( static fn( string $format, int $timestamp ): string => [ 3 => '1. März 2026', 10 => '2. Oktober 2026', 12 => '24. Dezember 2026' ][ (int) \date( 'n', $timestamp ) ] );
+		Functions\when( 'wp_date' )->alias( static fn( string $format, int $timestamp ): string => $format === 'U' ? (string) $timestamp : [ 3 => '1. März 2026', 10 => '2. Oktober 2026', 12 => '24. Dezember 2026' ][ (int) \date( 'n', $timestamp ) ] );
 
 		$data = ( new \ReflectionMethod( Submission_List_Table::class, 'get_data' ) )->invoke( null );
 		\usort( $data, ( new \ReflectionMethod( Submission_List_Table::class, 'sort_items' ) )->getClosure() );
