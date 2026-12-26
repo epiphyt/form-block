@@ -2,6 +2,7 @@
 namespace epiphyt\Form_Block\block_data;
 
 use epiphyt\Form_Block\form_data\Data as Form_Data;
+use epiphyt\Form_Block\submissions\methods\Local_Storage;
 use WP_HTML_Tag_Processor;
 use WP_Post;
 
@@ -42,6 +43,7 @@ final class Data {
 	 * Initialize the class.
 	 */
 	public function init(): void {
+		\add_action( 'deleted_post', [ $this, 'remove_post' ] );
 		\add_action( 'init', [ self::class, 'upgrade_data' ] );
 		\add_action( 'save_post', [ $this, 'set' ], 20, 2 );
 		\add_action( 'update_option_widget_block', [ $this, 'set_for_widget' ], 20, 2 );
@@ -122,6 +124,33 @@ final class Data {
 		}
 		
 		return $fields;
+	}
+	
+	/**
+	 * Delete the data of a form that isn't used anymore.
+	 * 
+	 * As long as there are submissions, the data is required to display them and
+	 * to delete them automatically.
+	 * 
+	 * @since	1.9.1
+	 * 
+	 * @param	int|string	$form_id The form ID
+	 */
+	public static function delete_unused( int|string $form_id ): void {
+		$form_ids = \get_option( 'form_block_form_ids', [] );
+		
+		if (
+			! isset( $form_ids[ $form_id ] )
+			|| ! empty( $form_ids[ $form_id ] )
+			|| Local_Storage::has_submissions( (string) $form_id )
+		) {
+			return;
+		}
+		
+		unset( $form_ids[ $form_id ] );
+		
+		\delete_option( 'form_block_data_' . $form_id );
+		\update_option( 'form_block_form_ids', $form_ids );
 	}
 	
 	/**
@@ -533,6 +562,7 @@ final class Data {
 	private function maybe_delete( int|string $id, array $data, string $type = 'post' ): void {
 		$data_ids = \array_keys( $data );
 		$form_ids = \get_option( 'form_block_form_ids', [] );
+		$original_form_ids = $form_ids;
 		$original_id = $id;
 		$widgets = [];
 		$widgets_unset = [];
@@ -543,45 +573,50 @@ final class Data {
 		
 		if ( $type === 'widget' ) {
 			$widgets = \get_option( 'widget_block', [] );
-			$widget_content = $widgets[ $original_id ]['content'];
+			$widget_content = $widgets[ $original_id ]['content'] ?? '';
 			
 			if ( empty( $widget_content ) || ! Util::has_block_in_content( 'form-block/form', $widget_content ) ) {
 				$widgets_unset[] = $id;
 			}
 		}
 		
-		foreach ( $form_ids as $form_id => &$ids ) {
+		$unused_form_ids = [];
+		
+		foreach ( $form_ids as $form_id => $ids ) {
 			if ( ! \in_array( $id, $ids, true ) ) {
 				continue;
 			}
 			
-			$keep = false;
-			
-			foreach ( $data_ids as $id ) {
-				if ( $form_id !== $id ) {
-					continue;
-				}
-				
-				$keep = true;
+			if ( \in_array( $form_id, $data_ids, true ) && ! \in_array( $id, $widgets_unset, true ) ) {
+				continue;
 			}
 			
-			if ( ! $keep || \in_array( $id, $widgets_unset, true ) ) {
-				// delete object ID from array
-				$key = \array_search( $id, $ids, true );
-				
-				if ( $key !== false ) {
-					unset( $ids[ $key ] );
-				}
-				
-				// completely delete only if it's not used anywhere else
-				if ( empty( $ids ) ) {
-					\delete_option( 'form_block_data_' . $form_id );
-					unset( $form_ids[ $form_id ] );
-				}
+			$form_ids[ $form_id ] = \array_values( \array_diff( $ids, [ $id ] ) );
+			
+			// completely delete only if it's not used anywhere else
+			if ( empty( $form_ids[ $form_id ] ) ) {
+				$unused_form_ids[] = $form_id;
 			}
 		}
 		
-		\update_option( 'form_block_form_ids', $form_ids );
+		if ( $form_ids !== $original_form_ids ) {
+			\update_option( 'form_block_form_ids', $form_ids );
+		}
+		
+		foreach ( $unused_form_ids as $form_id ) {
+			self::delete_unused( $form_id );
+		}
+	}
+	
+	/**
+	 * Remove a post from all forms.
+	 * 
+	 * @since	1.9.1
+	 * 
+	 * @param	int		$post_id Post ID
+	 */
+	public function remove_post( int $post_id ): void {
+		$this->maybe_delete( $post_id, [] );
 	}
 	
 	/**
@@ -599,7 +634,9 @@ final class Data {
 			return;
 		}
 		
-		if ( ! Util::has_block( 'form-block/form', $post->ID ) ) {
+		if ( $post->post_status === 'trash' || ! Util::has_block( 'form-block/form', $post->ID ) ) {
+			$this->remove_post( $post_id );
+			
 			return;
 		}
 		
@@ -672,8 +709,19 @@ final class Data {
 			return;
 		}
 		
+		// remove the forms of deleted widgets
+		foreach ( \array_keys( \is_array( $old_value ) ? \array_diff_key( $old_value, $new_value ) : [] ) as $widget_id ) {
+			$this->maybe_delete( $widget_id, [], 'widget' );
+		}
+		
 		foreach ( $new_value as $widget_id => $widget_data ) {
+			if ( ! \is_array( $widget_data ) ) {
+				continue;
+			}
+			
 			if ( empty( $widget_data['content'] ) ) {
+				$this->maybe_delete( $widget_id, [], 'widget' );
+				
 				continue;
 			}
 			

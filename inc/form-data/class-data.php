@@ -198,6 +198,13 @@ final class Data {
 			\wp_send_json_success();
 		}
 		
+		// the form may have been removed after creating the nonce
+		if ( ! $this->is_valid_form_id( $this->form_id ) ) {
+			\wp_send_json_error( [
+				'message' => \esc_html__( 'Form submission failed. Please try again later.', 'form-block' ),
+			] );
+		}
+		
 		if ( $this->is_honeypot_filled() ) {
 			/**
 			 * Fires after a request is considered invalid due to a filled honeypot.
@@ -406,7 +413,38 @@ final class Data {
 	public function is_valid_form_id( string $form_id ): bool {
 		$maybe_data = (array) \get_option( 'form_block_data_' . $form_id, [] );
 		
-		return ! empty( $maybe_data['fields'] );
+		return ! empty( $maybe_data['fields'] ) && self::is_used( $form_id );
+	}
+	
+	/**
+	 * Check whether a form is still part of at least one existing object.
+	 * 
+	 * @since	1.9.1
+	 * 
+	 * @param	string	$form_id The form ID to check
+	 * @return	bool Whether a form is used
+	 */
+	private static function is_used( string $form_id ): bool {
+		$form_ids = \get_option( 'form_block_form_ids', [] );
+		
+		if ( ! \is_array( $form_ids ) || ! isset( $form_ids[ $form_id ] ) ) {
+			return true;
+		}
+		
+		foreach ( (array) $form_ids[ $form_id ] as $object_id ) {
+			// e.g. a widget
+			if ( ! \is_numeric( $object_id ) ) {
+				return true;
+			}
+			
+			$status = \get_post_status( (int) $object_id );
+			
+			if ( $status !== false && $status !== 'trash' ) {
+				return true;
+			}
+		}
+		
+		return false;
 	}
 	
 	/**

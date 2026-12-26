@@ -8,6 +8,8 @@ use epiphyt\Form_Block\Tests\TestCase;
 use PHPUnit\Framework\Attributes\CoversClass;
 use PHPUnit\Framework\Attributes\DataProvider;
 
+require_once \dirname( __DIR__, 3 ) . '/vendor/roots/wordpress-no-content/wp-includes/class-wp-post.php';
+
 #[CoversClass( Data::class )]
 final class DataTest extends TestCase {
 	public function test_get_instance_returns_singleton(): void {
@@ -349,5 +351,111 @@ final class DataTest extends TestCase {
 
 		$this->assertSame( $is_updated ? 'Changed' : 'Original', $stored['form_block_data_form-1']['subject'] );
 		$this->assertSame( $is_updated || \in_array( 99, $object_ids, true ), \in_array( 99, $stored['form_block_form_ids']['form-1'], true ) );
+	}
+
+	private function stub_posts( array $contents ): void {
+		Functions\when( 'delete_option' )->alias( function( string $name ): bool {
+			unset( $this->stored[ $name ] );
+
+			return true;
+		} );
+		Functions\when( 'current_user_can' )->justReturn( true );
+		Functions\when( 'get_post' )->justReturn( null );
+		Functions\when( 'has_block' )->alias( static fn( string $name, $id ): bool => \str_contains( $contents[ $id ] ?? (string) $id, '<!-- wp:' . $name . ' ' ) );
+		// every form is represented by its ID
+		Functions\when( 'parse_blocks' )->alias( static function( string $content ): array {
+			\preg_match_all( '/<!-- wp:form-block\/form (\S+) -->/', $content, $matches );
+
+			return \array_map( static fn( string $form_id ): array => [
+				'attrs' => [ 'formId' => $form_id ],
+				'blockName' => 'form-block/form',
+				'innerBlocks' => [],
+				'innerHTML' => '',
+			], $matches[1] );
+		} );
+	}
+
+	private ?\ArrayObject $stored = null;
+
+	private function get_wp_post( int $id, string $content, string $status = 'publish' ): \WP_Post {
+		$post = ( new \ReflectionClass( \WP_Post::class ) )->newInstanceWithoutConstructor();
+		$post->ID = $id;
+		$post->post_content = $content;
+		$post->post_status = $status;
+		$post->post_type = 'post';
+
+		return $post;
+	}
+
+	public static function get_removed_forms(): array {
+		$form = '<!-- wp:form-block/form form-1 -->';
+
+		return [
+			'other form' => [ '<!-- wp:form-block/form form-2 -->', 'publish', [ 'form-2' => [ 5 ] ] ],
+			'no form' => [ 'Text', 'publish', [] ],
+			'same form' => [ $form, 'publish', [ 'form-1' => [ 5 ] ] ],
+			'trashed post' => [ $form, 'trash', [] ],
+		];
+	}
+
+	#[DataProvider( 'get_removed_forms' )]
+	public function test_set_removes_unused_forms( string $content, string $status, array $form_ids ): void {
+		$this->stored = $this->stub_stored_options( [
+			'form_block_data_form-1' => [ 'fields' => [ [ 'name' => 'a' ] ] ],
+			'form_block_form_ids' => [ 'form-1' => [ 5 ] ],
+		] );
+		$this->stub_posts( [ 5 => $content ] );
+
+		Data::get_instance()->set( 5, $this->get_wp_post( 5, $content, $status ) );
+
+		$this->assertSame( $form_ids, $this->stored['form_block_form_ids'] );
+		$this->assertSame( isset( $form_ids['form-1'] ), isset( $this->stored['form_block_data_form-1'] ) );
+	}
+
+	public function test_set_keeps_forms_used_by_other_posts(): void {
+		$this->stored = $this->stub_stored_options( [
+			'form_block_data_form-1' => [ 'fields' => [ [ 'name' => 'a' ] ] ],
+			'form_block_form_ids' => [ 'form-1' => [ 5, 6, 'widget-2' ] ],
+		] );
+		$this->stub_posts( [ 5 => 'Text' ] );
+
+		Data::get_instance()->set( 5, $this->get_wp_post( 5, 'Text' ) );
+
+		$this->assertSame( [ 'form-1' => [ 6, 'widget-2' ] ], $this->stored['form_block_form_ids'] );
+		$this->assertArrayHasKey( 'form_block_data_form-1', $this->stored );
+	}
+
+	public function test_remove_post_keeps_data_until_there_are_no_submissions(): void {
+		$this->stored = $this->stub_stored_options( [
+			'form_block_data_form-1' => [ 'fields' => [ [ 'name' => 'a' ] ] ],
+			'form_block_form_ids' => [ 'form-1' => [ 5 ] ],
+			'form_block_submissions_form-1' => [ 'submission' ],
+		] );
+		$this->stub_posts( [] );
+
+		Data::get_instance()->remove_post( 5 );
+
+		$this->assertSame( [ 'form-1' => [] ], $this->stored['form_block_form_ids'] );
+		$this->assertArrayHasKey( 'form_block_data_form-1', $this->stored );
+
+		unset( $this->stored['form_block_submissions_form-1'] );
+		Data::delete_unused( 'form-1' );
+
+		$this->assertSame( [], $this->stored['form_block_form_ids'] );
+		$this->assertArrayNotHasKey( 'form_block_data_form-1', $this->stored );
+	}
+
+	public function test_set_for_widget_removes_forms_of_deleted_widgets(): void {
+		$this->stored = $this->stub_stored_options( [
+			'form_block_data_form-1' => [ 'fields' => [ [ 'name' => 'a' ] ] ],
+			'form_block_data_form-2' => [ 'fields' => [ [ 'name' => 'a' ] ] ],
+			'form_block_form_ids' => [ 'form-1' => [ 'widget-2' ], 'form-2' => [ 'widget-3' ], 'form-3' => [ 'widget-4' ] ],
+			'widget_block' => [ 3 => [ 'content' => '' ], 4 => [ 'content' => '<!-- wp:form-block/form form-3 -->' ], '_multiwidget' => 1 ],
+		] );
+		$this->stub_posts( [] );
+
+		Data::get_instance()->set_for_widget( [ 2 => [], 3 => [], 4 => [], '_multiwidget' => 1 ], $this->stored['widget_block'] );
+
+		$this->assertSame( [ 'form-3' => [ 'widget-4' ] ], $this->stored['form_block_form_ids'] );
 	}
 }

@@ -1,6 +1,7 @@
 <?php
 namespace epiphyt\Form_Block\submissions;
 
+use epiphyt\Form_Block\block_data\Data as Block_Data;
 use epiphyt\Form_Block\form_data\Data;
 use epiphyt\Form_Block\form_data\File;
 use epiphyt\Form_Block\submissions\methods\Email;
@@ -66,6 +67,7 @@ final class Submission_Handler {
 			
 			if ( empty( $submissions[ $form_id ] ) ) {
 				\delete_option( self::OPTION_KEY_PREFIX . '_' . $form_id );
+				Block_Data::delete_unused( $form_id );
 			}
 			else {
 				\update_option( self::OPTION_KEY_PREFIX . '_' . $form_id, $submissions[ $form_id ], false );
@@ -209,7 +211,11 @@ final class Submission_Handler {
 		unset( $form_submissions[ $submission_key ] );
 		
 		if ( empty( $form_submissions ) ) {
-			return \delete_option( self::OPTION_KEY_PREFIX . '_' . $form_id );
+			$is_deleted = \delete_option( self::OPTION_KEY_PREFIX . '_' . $form_id );
+			
+			Block_Data::delete_unused( $form_id );
+			
+			return $is_deleted;
 		}
 		
 		// keep the keys, since they identify the submissions in an already opened list

@@ -6,6 +6,7 @@ use epiphyt\Form_Block\form_data\Data;
 use epiphyt\Form_Block\Form_Block;
 use epiphyt\Form_Block\Tests\TestCase;
 use PHPUnit\Framework\Attributes\CoversClass;
+use PHPUnit\Framework\Attributes\DataProvider;
 use PHPUnit\Framework\Attributes\UsesClass;
 
 #[CoversClass( Data::class )]
@@ -104,6 +105,28 @@ final class DataTest extends TestCase {
 		Functions\when( 'get_option' )->justReturn( [] );
 
 		$this->assertFalse( Data::get_instance()->is_valid_form_id( 'form-1' ) );
+	}
+
+	public static function get_form_usages(): array {
+		return [
+			'deleted and existing post' => [ [ 404, 1 ], true ],
+			'deleted post' => [ [ 404 ], false ],
+			'existing post' => [ [ 1 ], true ],
+			'removed from all posts' => [ [], false ],
+			'trashed post' => [ [ 2 ], false ],
+			'unknown usage' => [ null, true ],
+			'widget' => [ [ 'widget-3' ], true ],
+		];
+	}
+
+	#[DataProvider( 'get_form_usages' )]
+	public function test_is_valid_form_id_requires_existing_object( ?array $object_ids, bool $is_valid ): void {
+		Functions\when( 'get_option' )->alias( static fn( string $name ): array => $name === 'form_block_form_ids'
+			? ( $object_ids === null ? [] : [ 'form-1' => $object_ids ] )
+			: [ 'fields' => [ [ 'name' => 'email' ] ] ] );
+		Functions\when( 'get_post_status' )->alias( static fn( int $id ) => [ 1 => 'publish', 2 => 'trash' ][ $id ] ?? false );
+
+		$this->assertSame( $is_valid, Data::get_instance()->is_valid_form_id( 'form-1' ) );
 	}
 
 	public function test_get_form_ids_returns_keys(): void {
