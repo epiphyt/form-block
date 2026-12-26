@@ -32,6 +32,7 @@ final class Form {
 		\add_filter( 'render_block_form-block/form', [ $this, 'add_maximum_upload_sizes' ], 10, 2 );
 		\add_filter( 'render_block_form-block/form', [ $this, 'add_message_container' ], 10, 2 );
 		\add_filter( 'render_block_form-block/form', [ $this, 'add_method' ], 10, 2 );
+		\add_filter( 'render_block_form-block/form', [ self::class, 'add_novalidate' ], 0 );
 		\add_filter( 'render_block_form-block/form', [ $this, 'add_object_inputs' ], 10, 2 );
 		\add_filter( 'render_block_form-block/form', [ $this, 'add_required_notice' ], 10, 2 );
 		\add_filter( 'render_block_form-block/form', [ $this, 'clear_empty_block' ], -1, 2 );
@@ -93,6 +94,21 @@ final class Form {
 		$form_id_input = \apply_filters( 'form_block_form_id_input', $form_id_input, $form_id, $block_content, $block );
 		
 		return \str_replace( 'enctype="multipart/form-data" novalidate>', 'enctype="multipart/form-data" novalidate>' . \PHP_EOL . $form_id_input, $block_content );
+	}
+	
+	/**
+	 * Add a missing novalidate attribute.
+	 * 
+	 * It has been removed for users who are not allowed to use unfiltered HTML,
+	 * but is required to add further elements to the form.
+	 * 
+	 * @since	1.9.1
+	 * 
+	 * @param	string	$block_content The block content
+	 * @return	string Updated block content
+	 */
+	public static function add_novalidate( string $block_content ): string {
+		return \str_replace( 'enctype="multipart/form-data">', 'enctype="multipart/form-data" novalidate>', $block_content );
 	}
 	
 	/**

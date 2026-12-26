@@ -23,4 +23,11 @@ final class FormTest extends TestCase {
 			Form::clear_empty_block( $content, [ 'innerBlocks' => [ [ 'blockName' => 'form-block/input' ] ] ] )
 		);
 	}
+
+	public function test_add_novalidate_restores_missing_attribute(): void {
+		$expected = '<form class="a" enctype="multipart/form-data" novalidate><input></form>';
+
+		$this->assertSame( $expected, Form::add_novalidate( $expected ) );
+		$this->assertSame( $expected, Form::add_novalidate( '<form class="a" enctype="multipart/form-data"><input></form>' ) );
+	}
 }

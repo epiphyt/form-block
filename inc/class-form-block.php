@@ -469,6 +469,7 @@ final class Form_Block {
 			'enctype' => true,
 			'method' => true,
 			'name' => true,
+			'novalidate' => true,
 			'target' => true,
 		] );
 		$tags['input'] = \array_merge( $global_attributes, [
