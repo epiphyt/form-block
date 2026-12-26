@@ -17,10 +17,13 @@ use epiphyt\Form_Block\submissions\methods\Local_Storage;
 final class Submission_Handler {
 	/**
 	 * Memory required to update all submissions of a form in relation to their stored size.
+	 * 
+	 * Measured between 6 for few large and 11 for many small submissions.
 	 */
-	private const MEMORY_FACTOR = 8;
+	private const MEMORY_FACTOR = 12;
 	
 	public const OPTION_KEY_PREFIX = 'form_block_submissions';
+	public const STORAGE_FULL_TRANSIENT = 'form_block_submission_storage_full';
 	
 	/**
 	 * Initialize functionality.
@@ -125,6 +128,7 @@ final class Submission_Handler {
 		
 		if ( ! self::has_enough_memory( $form_id, $submission ) ) {
 			\remove_filter( 'form_block_file_is_saved_locally', '__return_true' );
+			\set_transient( self::STORAGE_FULL_TRANSIENT, true, \WEEK_IN_SECONDS );
 			
 			/**
 			 * Fires if a submission cannot be stored, since there are already too many.

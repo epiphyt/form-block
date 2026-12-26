@@ -367,8 +367,6 @@ final class Validation {
 	 * @return	array<string, mixed> The validated fields
 	 */
 	public function fields(): array {
-		self::validate_fields_size();
-		
 		$form_data = \get_option( 'form_block_data_' . Data::get_instance()->get_form_id(), [] );
 		$validated = [];
 		
@@ -850,7 +848,7 @@ final class Validation {
 	 * 
 	 * @since	1.9.1
 	 */
-	private static function validate_fields_size(): void {
+	public static function validate_fields_size(): void {
 		/**
 		 * Filter the maximum size of all fields of a submission without files.
 		 * 

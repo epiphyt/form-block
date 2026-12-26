@@ -203,8 +203,7 @@ final class ValidationTest extends TestCase {
 	}
 
 	#[DataProvider( 'get_field_sizes' )]
-	public function test_fields_rejects_too_much_data( array $data, bool $is_allowed ): void {
-		Functions\when( 'get_option' )->justReturn( [ 'fields' => [ [ 'label' => 'Message', 'name' => 'message' ] ] ] );
+	public function test_validate_fields_size_rejects_too_much_data( array $data, bool $is_allowed ): void {
 		Functions\when( 'wp_send_json_error' )->alias( static function( array $data ): void {
 			throw new \RuntimeException( $data['message'] );
 		} );
@@ -215,7 +214,9 @@ final class ValidationTest extends TestCase {
 			$this->expectExceptionMessage( 'The submitted data is too big.' );
 		}
 
-		$this->assertSame( $data, Validation::get_instance()->fields() );
+		Validation::validate_fields_size();
+
+		$this->assertSame( $data, $_POST );
 	}
 
 	public static function get_option_values(): array {

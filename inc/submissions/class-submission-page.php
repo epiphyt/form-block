@@ -43,6 +43,11 @@ final class Submission_Page {
 		
 		echo '<div class="wrap form-block__submissions">';
 		echo '<h2>' . \esc_html__( 'Form submissions', 'form-block' ) . '</h2>';
+		
+		if ( \get_transient( Submission_Handler::STORAGE_FULL_TRANSIENT ) ) {
+			echo '<div class="notice notice-warning"><p>' . \esc_html__( 'Within the last seven days, at least one form submission has been sent but not stored, since there are too many submissions of the form. Delete old submissions to store new ones again.', 'form-block' ) . '</p></div>';
+		}
+		
 		echo '<form method="post">';
 		
 		$table = new Submission_List_Table();

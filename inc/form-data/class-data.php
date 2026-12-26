@@ -215,6 +215,9 @@ final class Data {
 			\wp_send_json_success();
 		}
 		
+		// before anything else processes the data
+		Validation::validate_fields_size();
+		
 		/**
 		 * Fires before data has been validated.
 		 * 

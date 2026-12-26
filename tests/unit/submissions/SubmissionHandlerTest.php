@@ -164,6 +164,7 @@ final class SubmissionHandlerTest extends TestCase {
 		};
 
 		if ( ! $is_stored ) {
+			Functions\expect( 'set_transient' )->once()->with( Submission_Handler::STORAGE_FULL_TRANSIENT, true, \WEEK_IN_SECONDS );
 			\Brain\Monkey\Actions\expectDone( 'form_block_submission_storage_full' )->once();
 		}
 
