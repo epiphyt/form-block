@@ -46,7 +46,7 @@ final class Data_List {
 	 * @param	mixed	$data_list Data list with one option per line
 	 * @return	string[] Data list options
 	 */
-	public static function get_options( mixed $data_list ): array {
+	public static function get_options( $data_list ): array {
 		if ( ! \is_string( $data_list ) ) {
 			return [];
 		}

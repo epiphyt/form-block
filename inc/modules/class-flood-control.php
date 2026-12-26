@@ -178,7 +178,7 @@ final class Flood_Control {
 	 * @param	mixed	$data Current success data
 	 * @return	mixed Unchanged success data
 	 */
-	public static function record( mixed $data ): mixed {
+	public static function record( $data ) {
 		$interval = self::get_interval();
 		
 		if ( $interval === 0 ) {

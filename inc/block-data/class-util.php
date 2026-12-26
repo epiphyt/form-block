@@ -20,7 +20,7 @@ final class Util {
 	 * @param	int|string|null	$id The post ID or post content to look for
 	 * @return	bool Whether the post contains this block
 	 */
-	public static function has_block( string $block_name, int|string|null $id = null ): bool {
+	public static function has_block( string $block_name, $id = null ): bool {
 		$id = ! $id ? \get_post() : $id;
 		
 		if ( $id instanceof WP_Post ) {

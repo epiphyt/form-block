@@ -64,7 +64,7 @@ final class Data {
 	 * @param	int|string			$current_id Object ID to ignore
 	 * @return	bool Whether the current user can edit all other objects
 	 */
-	private static function can_edit_other_objects( array $object_ids, int|string $current_id ): bool {
+	private static function can_edit_other_objects( array $object_ids, $current_id ): bool {
 		foreach ( $object_ids as $object_id ) {
 			if ( $object_id === $current_id ) {
 				continue;
@@ -141,7 +141,7 @@ final class Data {
 	 * 
 	 * @param	int|string	$form_id The form ID
 	 */
-	public static function delete_unused( int|string $form_id ): void {
+	public static function delete_unused( $form_id ): void {
 		$form_ids = \get_option( 'form_block_form_ids', [] );
 		
 		if (
@@ -569,7 +569,7 @@ final class Data {
 	 * @param	array		$data Form data
 	 * @param	string		$type The object type
 	 */
-	private function maybe_delete( int|string $id, array $data, string $type = 'post' ): void {
+	private function maybe_delete( $id, array $data, string $type = 'post' ): void {
 		$data_ids = \array_keys( $data );
 		$form_ids = \get_option( 'form_block_form_ids', [] );
 		$original_form_ids = $form_ids;
@@ -714,7 +714,7 @@ final class Data {
 	 * @param	mixed	$old_value The old option value
 	 * @param	mixed	$new_value The new option value
 	 */
-	public function set_for_widget( mixed $old_value, mixed $new_value ): void { // phpcs:ignore SlevomatCodingStandard.TypeHints.ReturnTypeHint.MissingNativeTypeHint
+	public function set_for_widget( $old_value, $new_value ): void { // phpcs:ignore SlevomatCodingStandard.TypeHints.ReturnTypeHint.MissingNativeTypeHint
 		if ( ! \is_array( $new_value ) ) {
 			return;
 		}

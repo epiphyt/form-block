@@ -62,7 +62,7 @@ final class Submission_List_Table extends WP_List_Table {
 					try {
 						$field_output = \trim( Field::get_instance()->get_output( $form_data['fields'] ?? [], $item['data']['fields'], 0, 'html' ) );
 					}
-					catch ( \Throwable ) {
+					catch ( \Throwable $throwable ) {
 						$field_output = '<dt>' . \esc_html__( 'The submitted fields cannot be displayed.', 'form-block' ) . '</dt>';
 					}
 					

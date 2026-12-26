@@ -94,7 +94,7 @@ final class Validation {
 	 * @param	array	$attributes Form field attributes
 	 * @return	array List of validation errors
 	 */
-	private function by_attributes( mixed $value, array $attributes ): array {
+	private function by_attributes( $value, array $attributes ): array {
 		$errors = [];
 		
 		foreach ( $attributes as $attribute => $attribute_value ) {
@@ -677,7 +677,7 @@ final class Validation {
 	 * @param	string[]	$options Available options
 	 * @return	bool Whether every submitted value is available
 	 */
-	private static function is_one_of( mixed $value, array $options ): bool {
+	private static function is_one_of( $value, array $options ): bool {
 		// browsers collapse any whitespace, and the submitted value is already sanitized
 		$normalize = static fn( $text ): string => \trim( (string) \preg_replace( '/\s+/u', ' ', \sanitize_textarea_field( (string) $text ) ) );
 		$options = \array_map( $normalize, $options );

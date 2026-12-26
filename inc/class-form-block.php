@@ -235,7 +235,7 @@ final class Form_Block {
 		$request_uri = \sanitize_text_field( \wp_unslash( $_SERVER['REQUEST_URI'] ?? '' ) );
 		$current_path = $request_uri ?: '/';
 		$home_path = \home_url( '', 'relative' );
-		$home_path_position = \strpos( $current_path, $home_path );
+		$home_path_position = $home_path !== '' ? \strpos( $current_path, $home_path ) : false;
 		
 		if ( $home_path_position !== false ) {
 			$current_path = \substr_replace( $current_path, '', $home_path_position, \strlen( $home_path ) );
@@ -455,7 +455,7 @@ final class Form_Block {
 	 * @param	string			$context The context
 	 * @return	array[]|string The updated allowed tags
 	 */
-	public function set_allow_tags( array|string $tags, string $context ) { // phpcs:ignore SlevomatCodingStandard.TypeHints.ReturnTypeHint.MissingNativeTypeHint
+	public function set_allow_tags( $tags, string $context ) { // phpcs:ignore SlevomatCodingStandard.TypeHints.ReturnTypeHint.MissingNativeTypeHint
 		if ( $context !== 'post' ) {
 			return $tags;
 		}

@@ -484,7 +484,7 @@ final class Data {
 	 * @param	array	$form_data The form data
 	 * @return	string The updated field output
 	 */
-	public function get_static_value_output( string $output, string $name, mixed $value, array $form_data ): string {
+	public function get_static_value_output( string $output, string $name, $value, array $form_data ): string {
 		\_doing_it_wrong(
 			__METHOD__,
 			\esc_html__( 'This method is outdated and will be removed in the future.', 'form-block' ),

@@ -530,7 +530,7 @@ final class Admin {
 	 * @param	int		$value Option value
 	 * @return	int Option value
 	 */
-	public static function save_per_page_screen_option( mixed $screen_option, string $option, int $value ): int {
+	public static function save_per_page_screen_option( $screen_option, string $option, int $value ): int {
 		return $value;
 	}
 	

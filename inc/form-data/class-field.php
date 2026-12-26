@@ -113,7 +113,7 @@ final class Field {
 	 * @param	string	$format_type 'plain' text or 'html'
 	 * @return	string Formatted output
 	 */
-	private static function format_output( mixed $value, string $label, array $field, int $level = 0, string $format_type = 'plain' ): string {
+	private static function format_output( $value, string $label, array $field, int $level = 0, string $format_type = 'plain' ): string {
 		$escape = static fn( string $text ): string => $format_type === 'plain' ? $text : \esc_html( $text );
 		$output = '';
 		$prefix = \str_repeat( ' ', ( $level > 0 ? $level - 1 : $level ) * 2 ) . ( $level > 0 ? '- ' : '' );
@@ -278,7 +278,7 @@ final class Field {
 	 * @param	string[]		$structure Target structure in a flat version
 	 * @return	array|string Matching value
 	 */
-	private static function get_matching_value( array|string $value, array $structure ) { // phpcs:ignore SlevomatCodingStandard.TypeHints.ReturnTypeHint.MissingNativeTypeHint
+	private static function get_matching_value( $value, array $structure ) { // phpcs:ignore SlevomatCodingStandard.TypeHints.ReturnTypeHint.MissingNativeTypeHint
 		if ( empty( $structure ) ) {
 			return $value;
 		}
@@ -589,7 +589,7 @@ final class Field {
 	 * @param	string	$format_type 'plain' text or 'html'
 	 * @return	string The updated field output
 	 */
-	public static function get_static_value_output( string $output, string $name, mixed $value, array $fields, int $level, string $format_type ): string {
+	public static function get_static_value_output( string $output, string $name, $value, array $fields, int $level, string $format_type ): string {
 		\_doing_it_wrong(
 			__METHOD__,
 			\esc_html__( 'This method is outdated and will be removed in the future.', 'form-block' ),

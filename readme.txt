@@ -115,6 +115,7 @@ You can report security bugs through the Patchstack Vulnerability Disclosure Pro
 * Fixed: Saving content with a synced pattern that contains itself ended in a fatal error
 * Fixed: Sorting form submissions by date in languages other than English
 * Fixed: The option for the number of submissions per page is now displayed on the submissions page instead of the settings page
+* Fixed: A fatal error in PHP 7.4
 * Security: Form submissions no longer break the submissions page if the name of a field has been changed afterwards
 * Security: Replies are only sent to the address that is displayed in the form submission
 * Security: Limit the size of form submissions, since huge ones could make a form unusable

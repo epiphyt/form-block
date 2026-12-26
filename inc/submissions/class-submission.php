@@ -74,7 +74,7 @@ final class Submission {
 	 * @param	string	$type Data type to get, 'fields' or 'files'
 	 * @return	mixed Data for this entry, null if not available
 	 */
-	public function get_data( string $name = '', string $type = '' ): mixed {
+	public function get_data( string $name = '', string $type = '' ) {
 		if ( empty( $name ) ) {
 			return $this->data;
 		}
@@ -129,7 +129,7 @@ final class Submission {
 	 * @param	string	$field Field to get
 	 * @return	mixed Form field data
 	 */
-	public function get_form_data( string $field ): mixed {
+	public function get_form_data( string $field ) {
 		$form_data = Data::get_instance()->get( $this->form_id );
 		
 		return $form_data[ $field ] ?? null;
@@ -142,7 +142,7 @@ final class Submission {
 	 * @param	string	$type Data type to get, 'fields' or 'files'
 	 * @return	mixed Raw data for this entry, null if not available
 	 */
-	public function get_raw( string $name, string $type = 'fields' ): mixed {
+	public function get_raw( string $name, string $type = 'fields' ) {
 		$data_type = '';
 		
 		if ( $type === 'fields' ) {

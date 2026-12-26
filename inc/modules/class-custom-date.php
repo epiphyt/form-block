@@ -420,7 +420,7 @@ final class Custom_Date {
 	 * @param	mixed	$value Value in Y-m-d or Y-m-d\TH:i format
 	 * @return	array<string, string>|null Value parts or null if the value is invalid
 	 */
-	private static function get_native_value_parts( mixed $value ): ?array {
+	private static function get_native_value_parts( $value ): ?array {
 		if (
 			! \is_string( $value )
 			|| ! \preg_match( '/^(\d{4,})-(\d{2})-(\d{2})(?:T(\d{2}):(\d{2}))?/', $value, $matches )
@@ -583,7 +583,7 @@ final class Custom_Date {
 	 * @param	array	$form_fields Form fields
 	 * @return	mixed Output in proper format
 	 */
-	public static function set_output_format( mixed $value, string $name, array $form_fields ) { // phpcs:ignore SlevomatCodingStandard.TypeHints.ReturnTypeHint.MissingNativeTypeHint
+	public static function set_output_format( $value, string $name, array $form_fields ) { // phpcs:ignore SlevomatCodingStandard.TypeHints.ReturnTypeHint.MissingNativeTypeHint
 		$field = Field::get_by_name( $name, $form_fields );
 		
 		if ( ! isset( $field['type'] ) ) {
@@ -635,7 +635,7 @@ final class Custom_Date {
 	 * @param	array	$attributes Form field attributes
 	 * @return	array Updated error list
 	 */
-	public static function validate_completeness( array $errors, mixed $value, array $attributes ): array {
+	public static function validate_completeness( array $errors, $value, array $attributes ): array {
 		if (
 			empty( $attributes['type'] )
 			|| ! \in_array( $attributes['type'], self::$field_types, true )

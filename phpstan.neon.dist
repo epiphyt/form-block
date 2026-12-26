@@ -4,5 +4,11 @@ parameters:
     - inc/
     - form-block.php
     - uninstall.php
+  phpVersion:
+    min: 70400
+    max: 80599
+  ignoreErrors:
+    # polyfills of WordPress for PHP < 8.0
+    - '#^Function str_(contains|ends_with|starts_with) not found\.$#'
   scanDirectories:
     - vendor/php-stubs
