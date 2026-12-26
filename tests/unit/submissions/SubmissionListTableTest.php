@@ -32,4 +32,22 @@ final class SubmissionListTableTest extends TestCase {
 		$this->assertStringContainsString( 'id="x&quot; onmouseover=&quot;alert(1)/0-fields"', $output );
 		$this->assertStringNotContainsString( '" onmouseover="', $output );
 	}
+
+	public function test_column_default_displays_broken_submissions(): void {
+		Functions\when( 'get_option' )->justReturn( [ 'fields' => [ [ 'label' => 'A', 'name' => 'a' ] ] ] );
+		\Brain\Monkey\Filters\expectApplied( 'form_block_output_field_omit' )->andReturnUsing( static function(): void {
+			throw new \TypeError( 'Broken' );
+		} );
+
+		$table = ( new \ReflectionClass( Submission_List_Table::class ) )->newInstanceWithoutConstructor();
+		$output = $table->column_default(
+			[
+				'data' => [ 'fields' => [ 'a' => 'b' ], 'raw' => [ '_POST' => [] ] ],
+				'id' => 'x/0',
+			],
+			'data'
+		);
+
+		$this->assertStringContainsString( 'The submitted fields cannot be displayed.', $output );
+	}
 }

@@ -180,4 +180,26 @@ final class FieldTest extends TestCase {
 			Field::get_instance()->get_output( [ $field ], [ 'a' => 'a & b' . \PHP_EOL . 'c' ] )
 		);
 	}
+
+	public static function get_changed_field_names(): array {
+		return [
+			'list to text' => [ 'foo', [ 'foo' => [ 'bar' ] ] ],
+			'list to text list' => [ 'foo[][bar]', [ 'foo' => [ 'text' ] ] ],
+			'text to list' => [ 'foo[]', [ 'foo' => 'text' ] ],
+			'text to named key' => [ 'foo[bar]', [ 'foo' => 'text' ] ],
+			'text to nested key' => [ 'foo[bar][baz]', [ 'foo' => [ 'bar' => 'text' ] ] ],
+			'text to numeric key' => [ 'foo[0]', [ 'foo' => 'text' ] ],
+			'text to numeric nested key' => [ 'foo[0][bar]', [ 'foo' => [ 'text' ] ] ],
+			'text to repeated key' => [ 'foo[bar]', [ 'foo' => [ 'text' ] ] ],
+		];
+	}
+
+	#[DataProvider( 'get_changed_field_names' )]
+	public function test_get_output_ignores_values_of_another_structure( string $name, array $data ): void {
+		$field = [ 'block_type' => 'input', 'label' => 'Foo', 'name' => $name, 'type' => 'text' ];
+
+		foreach ( [ 'html', 'plain' ] as $format_type ) {
+			$this->assertIsString( Field::get_instance()->get_output( [ $field ], $data, 0, $format_type ) );
+		}
+	}
 }

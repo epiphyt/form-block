@@ -108,6 +108,9 @@ You can report security bugs through the Patchstack Vulnerability Disclosure Pro
 
 == Changelog ==
 
+= 1.9.1 =
+* Security: Form submissions no longer break the submissions page if the name of a field has been changed afterwards
+
 = 1.9.0 =
 * Added: Radio group block to connect multiple radio buttons
 * Added: Optional date picker for date fields with separate inputs (with and without time)

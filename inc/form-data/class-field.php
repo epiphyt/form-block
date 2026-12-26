@@ -288,6 +288,10 @@ final class Field {
 		if ( $key === '[]' ) {
 			$filtered = [];
 			
+			if ( ! \is_array( $value ) ) {
+				return $filtered;
+			}
+			
 			foreach ( $value as $k => $v ) {
 				$nested = self::get_matching_value( $v, $structure );
 				
@@ -322,25 +326,26 @@ final class Field {
 		}
 		
 		foreach ( $keys as $index => $key ) {
+			// the structure of the field differs from the submitted one
+			if ( ! \is_array( $current ) ) {
+				return false;
+			}
+			
 			if ( $key === '[]' ) {
-				if ( \is_array( $current ) ) {
-					if (
-						isset( $field['value'] )
-						&& $field['value'] !== Array_Operations::get_most_nested_value( $current )
-					) {
-						return false;
-					}
-					
-					if ( ! self::has_matching_value( $current, \array_slice( $keys, $index ) ) ) {
-						return false;
-					}
-					
-					$structure[] = $key;
-					
-					return self::get_matching_value( $post_fields, $structure );
+				if (
+					isset( $field['value'] )
+					&& $field['value'] !== Array_Operations::get_most_nested_value( $current )
+				) {
+					return false;
 				}
 				
-				return false;
+				if ( ! self::has_matching_value( $current, \array_slice( $keys, $index ) ) ) {
+					return false;
+				}
+				
+				$structure[] = $key;
+				
+				return self::get_matching_value( $post_fields, $structure );
 			}
 			else if ( \is_numeric( $key ) && isset( $current[ $key ] ) ) {
 				$subsequent_keys = \array_slice( $keys, $index );
@@ -356,7 +361,10 @@ final class Field {
 				
 				if (
 					! empty( $subsequent_keys )
-					&& ! self::has_matching_value( $current[ $index - 1 ], $subsequent_keys )
+					&& (
+						! \is_array( $current[ $index - 1 ] )
+						|| ! self::has_matching_value( $current[ $index - 1 ], $subsequent_keys )
+					)
 				) {
 					return false;
 				}

@@ -58,7 +58,14 @@ final class Submission_List_Table extends WP_List_Table {
 				$form_data = Data::get_instance()->get( $form_id );
 				
 				if ( ! empty( $item['data']['fields'] ) ) {
-					$field_output = \trim( Field::get_instance()->get_output( $form_data['fields'], $item['data']['fields'], 0, 'html' ) );
+					// a single submission must not break the whole list, e.g. if its form has been changed
+					try {
+						$field_output = \trim( Field::get_instance()->get_output( $form_data['fields'] ?? [], $item['data']['fields'], 0, 'html' ) );
+					}
+					catch ( \Throwable ) {
+						$field_output = '<dt>' . \esc_html__( 'The submitted fields cannot be displayed.', 'form-block' ) . '</dt>';
+					}
+					
 					$field_output = \sprintf(
 						'<strong id="%2$s">%1$s</strong>
 						<dl aria-labelledby="%2$s">%3$s</dl>',
