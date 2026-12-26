@@ -40,6 +40,11 @@ final class Data {
 	public static ?self $instance = null;
 	
 	/**
+	 * @var		int[] IDs of the synced patterns that are currently processed
+	 */
+	private array $current_refs = [];
+	
+	/**
 	 * Initialize the class.
 	 */
 	public function init(): void {
@@ -173,14 +178,19 @@ final class Data {
 			
 			// reusable blocks need to be processed first
 			if ( $block['blockName'] === 'core/block' && ! empty( $block['attrs']['ref'] ) ) {
-				$reusable_post = \get_post( $block['attrs']['ref'] );
+				$ref = (int) $block['attrs']['ref'];
+				$reusable_post = \get_post( $ref );
 				
-				if ( ! $reusable_post instanceof WP_Post ) {
+				// a synced pattern may contain itself
+				if ( ! $reusable_post instanceof WP_Post || \in_array( $ref, $this->current_refs, true ) ) {
 					continue;
 				}
 				
+				$this->current_refs[] = $ref;
 				$reusable_blocks = \parse_blocks( $reusable_post->post_content );
 				$data = $this->get( $reusable_blocks, $data );
+				
+				\array_pop( $this->current_refs );
 			}
 			else if (
 				\str_starts_with( $block['blockName'], 'form-block/' )

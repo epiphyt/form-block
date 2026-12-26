@@ -26,6 +26,18 @@ final class UtilTest extends TestCase {
 		$this->assertFalse( Util::has_block_in_content( 'form-block/form', $content ) );
 	}
 
+	public function test_has_block_supports_patterns_containing_themselves(): void {
+		$pattern = [ 'attrs' => [ 'ref' => 5 ], 'blockName' => 'core/block', 'innerBlocks' => [] ];
+		$group = [ 'attrs' => [], 'blockName' => 'core/group', 'innerBlocks' => [ $pattern ] ];
+
+		Functions\when( 'get_post_field' )->justReturn( '<!-- wp:block {"ref":5} /-->' );
+		Functions\when( 'has_block' )->alias( static fn( string $name ): bool => $name === 'block' );
+		Functions\when( 'parse_blocks' )->justReturn( [ $group ] );
+
+		$this->assertFalse( Util::has_block( 'form-block/form', 1 ) );
+		$this->assertFalse( Util::has_block_in_content( 'form-block/form', '<!-- wp:block {"ref":5} /-->' ) );
+	}
+
 	public function test_has_block_true_when_wp_has_block(): void {
 		Functions\when( 'has_block' )->justReturn( true );
 

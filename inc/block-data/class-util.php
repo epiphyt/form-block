@@ -143,28 +143,30 @@ final class Util {
 	 * 
 	 * @param	string	$block_name Full block type to look for
 	 * @param	array	$block Current block's data
+	 * @param	int[]	$refs IDs of the synced patterns containing the current block
 	 * @return	bool Whether the post contains this block
 	 */
-	private static function has_block_recursive( string $block_name, array $block ): bool {
+	private static function has_block_recursive( string $block_name, array $block, array $refs = [] ): bool {
 		if ( ! empty( $block['attrs']['ref'] ) && \has_block( $block_name, $block['attrs']['ref'] ) ) {
 			return true;
 		}
 		
 		if ( ! empty( $block['innerBlocks'] ) ) {
 			foreach ( $block['innerBlocks'] as $inner_block ) {
-				if ( self::has_block_recursive( $block_name, $inner_block ) ) {
+				if ( self::has_block_recursive( $block_name, $inner_block, $refs ) ) {
 					return true;
 				}
 			}
 		}
 		
-		// check reusable blocks inside reusable blocks
-		if ( ! empty( $block['attrs']['ref'] ) ) {
+		// check reusable blocks inside reusable blocks, which may contain themselves
+		if ( ! empty( $block['attrs']['ref'] ) && ! \in_array( (int) $block['attrs']['ref'], $refs, true ) ) {
+			$refs[] = (int) $block['attrs']['ref'];
 			$content = \get_post_field( 'post_content', $block['attrs']['ref'] );
 			$blocks = \parse_blocks( $content );
 			
 			foreach ( $blocks as $block ) {
-				if ( self::has_block_recursive( $block_name, $block ) ) {
+				if ( self::has_block_recursive( $block_name, $block, $refs ) ) {
 					return true;
 				}
 			}

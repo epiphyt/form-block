@@ -445,6 +445,17 @@ final class DataTest extends TestCase {
 		$this->assertArrayNotHasKey( 'form_block_data_form-1', $this->stored );
 	}
 
+	public function test_get_supports_patterns_containing_themselves(): void {
+		$form = [ 'attrs' => [ 'formId' => 'form-1' ], 'blockName' => 'form-block/form', 'innerBlocks' => [], 'innerHTML' => '' ];
+		$pattern = [ 'attrs' => [ 'ref' => 5 ], 'blockName' => 'core/block', 'innerBlocks' => [], 'innerHTML' => '' ];
+
+		Functions\when( 'get_post' )->justReturn( $this->get_wp_post( 5, '' ) );
+		Functions\when( 'parse_blocks' )->justReturn( [ $form, $pattern ] );
+
+		// the same pattern can be used more than once
+		$this->assertSame( [ 'form-1' ], \array_keys( Data::get_instance()->get( [ $pattern, $pattern ] ) ) );
+	}
+
 	public function test_set_for_widget_removes_forms_of_deleted_widgets(): void {
 		$this->stored = $this->stub_stored_options( [
 			'form_block_data_form-1' => [ 'fields' => [ [ 'name' => 'a' ] ] ],
