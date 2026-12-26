@@ -119,6 +119,21 @@ final class DisallowedKeysTest extends TestCase {
 		Disallowed_Keys::check( 'form-1' );
 	}
 
+	public function test_check_rejects_key_hidden_by_percent_encoding(): void {
+		$this->set_options( [
+			'disallowed_keys' => 'spam',
+			Disallowed_Keys::OPTION_NAME => 'yes',
+		] );
+		// like WordPress does
+		Functions\when( 'sanitize_textarea_field' )->alias( static fn( string $value ): string => \preg_replace( '/%[a-f0-9]{2}/i', '', $value ) );
+
+		$_POST = [ 'message' => 'sp%00am' ];
+
+		$this->expectException( \RuntimeException::class );
+
+		Disallowed_Keys::check( 'form-1' );
+	}
+
 	public function test_check_rejects_matching_ip_address(): void {
 		$this->set_options( [
 			'disallowed_keys' => '192.0.2.1',

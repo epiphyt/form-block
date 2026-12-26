@@ -112,6 +112,7 @@ You can report security bugs through the Patchstack Vulnerability Disclosure Pro
 * Security: Form submissions no longer break the submissions page if the name of a field has been changed afterwards
 * Security: Replies are only sent to the address that is displayed in the form submission
 * Security: Limit the size of form submissions, since huge ones could make a form unusable
+* Security: Flood control and disallowed comment keys can no longer be bypassed by changing the user agent or with percent-encoded characters
 
 = 1.9.0 =
 * Added: Radio group block to connect multiple radio buttons

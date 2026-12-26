@@ -8,7 +8,8 @@ namespace epiphyt\Form_Block\modules;
  * 
  * Prevents the same visitor from re-submitting any form within a configurable
  * time frame. A visitor is identified by a combination of IP address and
- * user agent.
+ * user agent. Since the user agent can be changed easily, there is an additional
+ * but higher limit per IP address, which may be shared by multiple visitors.
  * 
  * @since	1.8.0
  * 
@@ -18,6 +19,7 @@ namespace epiphyt\Form_Block\modules;
  */
 final class Flood_Control {
 	public const DEFAULT_INTERVAL = 30;
+	private const MAXIMUM_PER_IP = 10;
 	public const OPTION_NAME = 'form_block_flood_control_interval';
 	public const TRANSIENT_PREFIX = 'form_block_flood_';
 	
@@ -51,6 +53,10 @@ final class Flood_Control {
 		$last_submission = \get_transient( $key );
 		
 		if ( $last_submission === false ) {
+			$last_submission = self::get_blocked_since();
+		}
+		
+		if ( $last_submission === false ) {
 			return;
 		}
 		
@@ -81,6 +87,28 @@ final class Flood_Control {
 	}
 	
 	/**
+	 * Get the time since when the current IP address is blocked.
+	 * 
+	 * @since	1.9.1
+	 * 
+	 * @return	int|false Time of the first submission within the interval, or false if the IP address isn't blocked
+	 */
+	private static function get_blocked_since() { // phpcs:ignore SlevomatCodingStandard.TypeHints.ReturnTypeHint.MissingNativeTypeHint
+		$submissions = self::get_ip_submissions();
+		
+		/**
+		 * Filter the maximum number of submissions per IP address within the flood control interval.
+		 * 
+		 * @since	1.9.1
+		 * 
+		 * @param	int		$maximum Maximum number of submissions
+		 */
+		$maximum = (int) \apply_filters( 'form_block_flood_control_maximum_per_ip', self::MAXIMUM_PER_IP );
+		
+		return \count( $submissions ) >= $maximum ? (int) \reset( $submissions ) : false;
+	}
+	
+	/**
 	 * Get the flood control interval in seconds.
 	 * 
 	 * @return	int The interval in seconds, or 0 if disabled
@@ -93,6 +121,39 @@ final class Flood_Control {
 		}
 		
 		return (int) $interval;
+	}
+	
+	/**
+	 * Get the times of all submissions of the current IP address within the interval.
+	 * 
+	 * @since	1.9.1
+	 * 
+	 * @return	int[] List of timestamps
+	 */
+	private static function get_ip_submissions(): array {
+		$key = self::get_ip_transient_key();
+		$submissions = $key !== '' ? \get_transient( $key ) : [];
+		
+		if ( ! \is_array( $submissions ) ) {
+			return [];
+		}
+		
+		$start = \time() - self::get_interval();
+		
+		return \array_values( \array_filter( $submissions, static fn( $time ): bool => (int) $time > $start ) );
+	}
+	
+	/**
+	 * Get the transient key identifying the current IP address.
+	 * 
+	 * @since	1.9.1
+	 * 
+	 * @return	string The transient key, or an empty string if there is no IP address
+	 */
+	private static function get_ip_transient_key(): string {
+		$ip_address = \sanitize_text_field( \wp_unslash( $_SERVER['REMOTE_ADDR'] ?? '' ) );
+		
+		return $ip_address !== '' ? self::TRANSIENT_PREFIX . 'ip_' . \md5( $ip_address ) : '';
 	}
 	
 	/**
@@ -128,6 +189,12 @@ final class Flood_Control {
 		
 		if ( $key !== '' ) {
 			\set_transient( $key, \time(), $interval );
+		}
+		
+		$ip_key = self::get_ip_transient_key();
+		
+		if ( $ip_key !== '' ) {
+			\set_transient( $ip_key, \array_merge( self::get_ip_submissions(), [ \time() ] ), $interval );
 		}
 		
 		return $data;

@@ -113,6 +113,8 @@ final class Disallowed_Keys {
 			$values[] = $value;
 			// prevent bypassing the check via HTML tags
 			$values[] = \wp_strip_all_tags( $value );
+			// check the value that is actually sent, e.g. without percent-encoded characters
+			$values[] = \sanitize_textarea_field( $value );
 		}
 		
 		$values[] = \sanitize_text_field( \wp_unslash( $_SERVER['REMOTE_ADDR'] ?? '' ) );
