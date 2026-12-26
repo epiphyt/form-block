@@ -24,6 +24,29 @@ final class Email {
 	}
 	
 	/**
+	 * Get a unique name for an attachment.
+	 * 
+	 * @since	1.9.1
+	 * 
+	 * @param	string					$name File name
+	 * @param	array<string, string>	$attachments Existing attachments by their name
+	 * @return	string Unique file name
+	 */
+	private static function get_attachment_name( string $name, array $attachments ): string {
+		$extension = \pathinfo( $name, \PATHINFO_EXTENSION );
+		$extension = $extension !== '' ? '.' . $extension : '';
+		$base_name = $extension !== '' ? \substr( $name, 0, -\strlen( $extension ) ) : $name;
+		$suffix = 2;
+		
+		while ( isset( $attachments[ $name ] ) ) {
+			$name = $base_name . '-' . $suffix . $extension;
+			++$suffix;
+		}
+		
+		return $name;
+	}
+	
+	/**
 	 * Get Reply-to email address.
 	 * 
 	 * @param	array	$data Form data
@@ -96,7 +119,9 @@ final class Email {
 		if ( ! empty( $files['validated'] ) ) {
 			foreach ( $files['validated'] as $file_key => $validated_file ) {
 				$file = File::get_data( $validated_file, $file_key, $files );
-				$attachments[ $file['validated']['name'] ] = $file['local']['path'];
+				$name = self::get_attachment_name( $file['validated']['name'], $attachments );
+				// without a local copy, the file is still at its temporary path
+				$attachments[ $name ] = $file['local']['path'] ?? $file['validated']['path'];
 			}
 		}
 		

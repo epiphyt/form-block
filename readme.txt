@@ -109,6 +109,7 @@ You can report security bugs through the Patchstack Vulnerability Disclosure Pro
 == Changelog ==
 
 = 1.9.1 =
+* Fixed: Uploaded files were missing in emails if form submissions are not stored or if multiple files have the same name
 * Security: Form submissions no longer break the submissions page if the name of a field has been changed afterwards
 * Security: Replies are only sent to the address that is displayed in the form submission
 * Security: Limit the size of form submissions, since huge ones could make a form unusable
