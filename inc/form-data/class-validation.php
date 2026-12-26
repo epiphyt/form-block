@@ -13,6 +13,11 @@ use epiphyt\Form_Block\util\Array_Operations;
  */
 final class Validation {
 	/**
+	 * Maximum size of all fields of a submission in bytes.
+	 */
+	private const MAXIMUM_FIELDS_SIZE = \MB_IN_BYTES;
+	
+	/**
 	 * @var		\epiphyt\Form_Block\form_data\Validation
 	 */
 	public static ?self $instance = null;
@@ -290,11 +295,32 @@ final class Validation {
 	}
 	
 	/**
+	 * Get the size of all POST fields including their names.
+	 * 
+	 * @since	1.9.1
+	 * 
+	 * @param	mixed[]	$fields Fields to get the size of
+	 * @return	int Size in bytes
+	 */
+	private static function get_fields_size( array $fields ): int {
+		$size = 0;
+		
+		foreach ( $fields as $key => $value ) {
+			$size += \strlen( (string) $key );
+			$size += \is_array( $value ) ? self::get_fields_size( $value ) : \strlen( (string) $value );
+		}
+		
+		return $size;
+	}
+	
+	/**
 	 * Validate all POST fields.
 	 * 
 	 * @return	array<string, mixed> The validated fields
 	 */
 	public function fields(): array {
+		self::validate_fields_size();
+		
 		$form_data = \get_option( 'form_block_data_' . Data::get_instance()->get_form_id(), [] );
 		$validated = [];
 		
@@ -631,6 +657,30 @@ final class Validation {
 				\esc_html( Field::get_title_by_name( $name, $form_data['fields'] ) )
 			),
 		] );
+	}
+	
+	/**
+	 * Validate the size of all POST fields.
+	 * Either exits with a JSON error code or allows further processing.
+	 * 
+	 * @since	1.9.1
+	 */
+	private static function validate_fields_size(): void {
+		/**
+		 * Filter the maximum size of all fields of a submission without files.
+		 * 
+		 * @since	1.9.1
+		 * 
+		 * @param	int		$maximum_size Maximum size in bytes
+		 */
+		$maximum_size = (int) \apply_filters( 'form_block_maximum_fields_size', self::MAXIMUM_FIELDS_SIZE );
+		
+		// phpcs:ignore WordPress.Security.NonceVerification.Missing
+		if ( self::get_fields_size( $_POST ) > $maximum_size ) {
+			\wp_send_json_error( [
+				'message' => \esc_html__( 'The submitted data is too big.', 'form-block' ),
+			], 413 );
+		}
 	}
 	
 	/**

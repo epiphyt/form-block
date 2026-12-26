@@ -193,4 +193,28 @@ final class ValidationTest extends TestCase {
 
 		$this->assertSame( $name, Validation::get_instance()->files()[0]['field_name'] );
 	}
+
+	public static function get_field_sizes(): array {
+		return [
+			'long text' => [ [ 'message' => \str_repeat( 'a', 500000 ) ], true ],
+			'too long text' => [ [ 'message' => \str_repeat( 'a', \MB_IN_BYTES ) ], false ],
+			'too many values' => [ [ 'message' => \array_fill( 0, 200000, 'abcdef' ) ], false ],
+		];
+	}
+
+	#[DataProvider( 'get_field_sizes' )]
+	public function test_fields_rejects_too_much_data( array $data, bool $is_allowed ): void {
+		Functions\when( 'get_option' )->justReturn( [ 'fields' => [ [ 'label' => 'Message', 'name' => 'message' ] ] ] );
+		Functions\when( 'wp_send_json_error' )->alias( static function( array $data ): void {
+			throw new \RuntimeException( $data['message'] );
+		} );
+		$_POST = $data;
+
+		if ( ! $is_allowed ) {
+			$this->expectException( \RuntimeException::class );
+			$this->expectExceptionMessage( 'The submitted data is too big.' );
+		}
+
+		$this->assertSame( $data, Validation::get_instance()->fields() );
+	}
 }

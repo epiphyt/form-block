@@ -16,6 +16,7 @@ require_once __DIR__ . '/TestCase.php';
 \defined( 'EPI_FORM_BLOCK_BASE' ) || \define( 'EPI_FORM_BLOCK_BASE', \dirname( __DIR__ ) . '/' );
 \defined( 'EPI_FORM_BLOCK_FILE' ) || \define( 'EPI_FORM_BLOCK_FILE', \EPI_FORM_BLOCK_BASE . 'form-block.php' );
 \defined( 'EPI_FORM_BLOCK_URL' ) || \define( 'EPI_FORM_BLOCK_URL', 'https://example.org/wp-content/plugins/form-block/' );
+\defined( 'MB_IN_BYTES' ) || \define( 'MB_IN_BYTES', 1024 * 1024 );
 \defined( 'FORM_BLOCK_VERSION' ) || \define( 'FORM_BLOCK_VERSION', '1.8.0-dev' );
 
 // HTML API of the minimum supported WordPress version

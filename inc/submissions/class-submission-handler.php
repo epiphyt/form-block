@@ -14,6 +14,11 @@ use epiphyt\Form_Block\submissions\methods\Local_Storage;
  * @package	epiphyt\Form_Block
  */
 final class Submission_Handler {
+	/**
+	 * Memory required to update all submissions of a form in relation to their stored size.
+	 */
+	private const MEMORY_FACTOR = 8;
+	
 	public const OPTION_KEY_PREFIX = 'form_block_submissions';
 	
 	/**
@@ -115,6 +120,23 @@ final class Submission_Handler {
 		\do_action( 'form_block_pre_create_submission', $form_id, $data );
 		
 		$submission = new Submission( $form_id, $data );
+		
+		if ( ! self::has_enough_memory( $form_id, $submission ) ) {
+			\remove_filter( 'form_block_file_is_saved_locally', '__return_true' );
+			
+			/**
+			 * Fires if a submission cannot be stored, since there are already too many.
+			 * 
+			 * @since	1.9.1
+			 * 
+			 * @param	\epiphyt\Form_Block\submissions\Submission	$submission Submission object
+			 * @param	string										$form_id Form ID
+			 */
+			\do_action( 'form_block_submission_storage_full', $submission, $form_id );
+			
+			return false;
+		}
+		
 		$form_submissions = self::get_submissions( $form_id );
 		$form_submissions[] = $submission;
 		$success = \update_option( self::OPTION_KEY_PREFIX . '_' . $form_id, $form_submissions, false );
@@ -240,5 +262,41 @@ final class Submission_Handler {
 		}
 		
 		return $submissions;
+	}
+	
+	/**
+	 * Check whether there is enough memory to store another submission.
+	 * 
+	 * All submissions of a form are stored together, so exceeding the memory
+	 * limit would result in a fatal error for any further submission.
+	 * 
+	 * @since	1.9.1
+	 * 
+	 * @param	string										$form_id Form ID
+	 * @param	\epiphyt\Form_Block\submissions\Submission	$submission Submission to store
+	 * @return	bool Whether there is enough memory to store another submission
+	 */
+	private static function has_enough_memory( string $form_id, Submission $submission ): bool {
+		global $wpdb;
+		
+		$memory_limit = \wp_convert_hr_to_bytes( (string) \ini_get( 'memory_limit' ) );
+		
+		// unlimited
+		if ( $memory_limit <= 0 ) {
+			return true;
+		}
+		
+		// only get the size, since loading the submissions may already exceed the limit
+		// phpcs:ignore WordPress.DB.DirectDatabaseQuery.DirectQuery, WordPress.DB.DirectDatabaseQuery.NoCaching
+		$stored_size = (int) $wpdb->get_var(
+			$wpdb->prepare(
+				'SELECT LENGTH( option_value ) FROM %i WHERE option_name = %s',
+				$wpdb->options,
+				self::OPTION_KEY_PREFIX . '_' . $form_id
+			)
+		);
+		$required_memory = ( $stored_size + \strlen( \serialize( $submission ) ) ) * self::MEMORY_FACTOR; // phpcs:ignore WordPress.PHP.DiscouragedPHPFunctions.serialize_serialize
+		
+		return $required_memory < $memory_limit - \memory_get_usage();
 	}
 }

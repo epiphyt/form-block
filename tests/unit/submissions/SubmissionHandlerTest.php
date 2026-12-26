@@ -8,6 +8,7 @@ use epiphyt\Form_Block\submissions\Submission;
 use epiphyt\Form_Block\submissions\Submission_Handler;
 use epiphyt\Form_Block\Tests\TestCase;
 use PHPUnit\Framework\Attributes\CoversClass;
+use PHPUnit\Framework\Attributes\DataProvider;
 use PHPUnit\Framework\Attributes\UsesClass;
 
 #[CoversClass( Submission_Handler::class )]
@@ -133,5 +134,43 @@ final class SubmissionHandlerTest extends TestCase {
 		$this->assertTrue( Submission_Handler::delete_submission( 'form-1', 0 ) );
 		$this->assertTrue( Submission_Handler::delete_submission( 'form-1', 1 ) );
 		$this->assertSame( [ 2 => $submissions[2] ], $stored['form_block_submissions_form-1'] );
+	}
+
+	public static function get_memory_limits(): array {
+		return [
+			'enough memory' => [ 1024 ** 3, true ],
+			'too many stored submissions' => [ 200 * 1024 ** 2, false ],
+			'unlimited' => [ -1, true ],
+		];
+	}
+
+	#[DataProvider( 'get_memory_limits' )]
+	public function test_create_submission_does_not_exceed_memory_limit( int $memory_limit, bool $is_stored ): void {
+		$stored = $this->stub_stored_options( [
+			'form_block_form_ids' => [ 'form-1' => [ 1 ] ],
+		] );
+		Functions\when( 'wp_convert_hr_to_bytes' )->justReturn( $memory_limit );
+		Functions\when( 'wp_timezone' )->justReturn( new \DateTimeZone( 'UTC' ) );
+		$GLOBALS['wpdb'] = new class() {
+			public string $options = 'wp_options';
+
+			public function get_var(): string {
+				return (string) ( 30 * 1024 ** 2 );
+			}
+
+			public function prepare( string $query ): string {
+				return $query;
+			}
+		};
+
+		if ( ! $is_stored ) {
+			\Brain\Monkey\Actions\expectDone( 'form_block_submission_storage_full' )->once();
+		}
+
+		$success = Submission_Handler::create_submission( 'form-1', [ 'a' => 'b' ], [ 'local' => [], 'validated' => [] ] );
+		unset( $GLOBALS['wpdb'] );
+
+		$this->assertSame( $is_stored, $success );
+		$this->assertSame( $is_stored, isset( $stored['form_block_submissions_form-1'] ) );
 	}
 }
