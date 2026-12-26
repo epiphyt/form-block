@@ -133,6 +133,18 @@ final class Validation {
 						];
 					}
 					break;
+				case 'options':
+					if (
+						( $attributes['block_type'] ?? '' ) === 'select'
+						&& \is_array( $attribute_value )
+						&& ! self::is_one_of( $value, \array_column( $attribute_value, 'value' ) )
+					) {
+						$errors[] = [
+							'message' => \__( 'Please select an option from the list.', 'form-block' ),
+							'type' => $attribute,
+						];
+					}
+					break;
 			}
 		}
 		
@@ -166,6 +178,42 @@ final class Validation {
 		}
 		
 		return $allowed_names;
+	}
+	
+	/**
+	 * Get the accepted file types of a file field.
+	 * 
+	 * @since	1.9.1
+	 * 
+	 * @param	string	$name Submitted field name
+	 * @param	array	$fields Fields data
+	 * @return	string|null Comma-separated list of accepted file types, or null if there is no such field
+	 */
+	private static function get_accept( string $name, array $fields ): ?string {
+		foreach ( $fields as $field ) {
+			if ( ! \is_array( $field ) ) {
+				continue;
+			}
+			
+			if (
+				\strtolower( (string) ( $field['type'] ?? '' ) ) === 'file'
+				&& \in_array( $name, self::get_allowed_field_names( [ 'fields' => [] ] + $field ), true )
+			) {
+				return (string) ( $field['accept'] ?? '' );
+			}
+			
+			if ( empty( $field['fields'] ) ) {
+				continue;
+			}
+			
+			$accept = self::get_accept( $name, $field['fields'] );
+			
+			if ( $accept !== null ) {
+				return $accept;
+			}
+		}
+		
+		return null;
 	}
 	
 	/**
@@ -478,6 +526,8 @@ final class Validation {
 				self::reject_field( $field_name, $form_data );
 			}
 			
+			$accept = self::get_accept( $field_name, $form_data['fields'] ) ?? self::get_accept( \preg_replace( '/-\d+$/', '', $field_name ), $form_data['fields'] ) ?? '';
+			
 			if ( \is_array( $files['name'] ) ) {
 				// if multiple files, resort
 				$files = Data::get_instance()->unify_files_array( $files );
@@ -488,7 +538,7 @@ final class Validation {
 						continue;
 					}
 					
-					self::validate_file_type( $file );
+					self::validate_file_type( $file, $accept );
 					
 					$filesize += $file['size'];
 					$validated[] = [
@@ -502,7 +552,7 @@ final class Validation {
 			}
 			else if ( ! empty( $files['tmp_name'] ) ) {
 				/** @var array{error: int, full_path: string, name: string, size: int, tmp_name: string, type: string} $files */
-				self::validate_file_type( $files );
+				self::validate_file_type( $files, $accept );
 				
 				$filesize += $files['size'];
 				$validated[] = [
@@ -547,7 +597,100 @@ final class Validation {
 			return [];
 		}
 		
-		return $this->get_field_errors( $form_data['fields'], $fields, $form_data );
+		return \array_replace(
+			$this->get_field_errors( $form_data['fields'], $fields, $form_data ),
+			self::get_radio_errors( $form_data['fields'], $fields )
+		);
+	}
+	
+	/**
+	 * Get validation errors of radio buttons without a matching option.
+	 * 
+	 * All options of a radio group are separate fields sharing the same name.
+	 * 
+	 * @since	1.9.1
+	 * 
+	 * @param	array	$form_fields List of fields to validate
+	 * @param	array	$fields Given fields from request
+	 * @return	array A list of errors
+	 */
+	private static function get_radio_errors( array $form_fields, array $fields ): array {
+		$errors = [];
+		
+		foreach ( self::get_radio_options( $form_fields ) as $name => $options ) {
+			if ( ! isset( $fields[ $name ] ) || self::is_one_of( $fields[ $name ], $options ) ) {
+				continue;
+			}
+			
+			$errors[ $name ] = [
+				'errors' => [
+					[
+						'message' => \__( 'Please select an option from the list.', 'form-block' ),
+						'type' => 'options',
+					],
+				],
+				'field_title' => Field::get_title_by_name( (string) $name, $form_fields ),
+			];
+		}
+		
+		return $errors;
+	}
+	
+	/**
+	 * Get the values of all radio buttons by their name.
+	 * 
+	 * @since	1.9.1
+	 * 
+	 * @param	array	$form_fields List of fields
+	 * @return	array<string, string[]> List of values by name
+	 */
+	private static function get_radio_options( array $form_fields ): array {
+		$options = [];
+		
+		foreach ( $form_fields as $field ) {
+			// a repeater submits a list of values per field
+			if ( ! \is_array( $field ) || ( $field['block_type'] ?? '' ) === 'repeater' ) {
+				continue;
+			}
+			
+			if ( ! empty( $field['fields'] ) && \is_array( $field['fields'] ) ) {
+				foreach ( self::get_radio_options( $field['fields'] ) as $name => $values ) {
+					$options[ $name ] = \array_merge( $options[ $name ] ?? [], $values );
+				}
+			}
+			
+			if ( ( $field['type'] ?? '' ) !== 'radio' ) {
+				continue;
+			}
+			
+			// browsers use 'on' without a value
+			$options[ Form_Block::get_instance()->get_block_name_attribute( $field ) ][] = (string) ( $field['value'] ?? 'on' );
+		}
+		
+		return $options;
+	}
+	
+	/**
+	 * Check whether every submitted value is one of the available options.
+	 * 
+	 * @since	1.9.1
+	 * 
+	 * @param	mixed		$value Submitted value or list of values
+	 * @param	string[]	$options Available options
+	 * @return	bool Whether every submitted value is available
+	 */
+	private static function is_one_of( mixed $value, array $options ): bool {
+		// browsers collapse any whitespace, and the submitted value is already sanitized
+		$normalize = static fn( $text ): string => \trim( (string) \preg_replace( '/\s+/u', ' ', \sanitize_textarea_field( (string) $text ) ) );
+		$options = \array_map( $normalize, $options );
+		
+		foreach ( (array) $value as $single_value ) {
+			if ( ! \is_scalar( $single_value ) || ! \in_array( $normalize( $single_value ), $options, true ) ) {
+				return false;
+			}
+		}
+		
+		return true;
 	}
 	
 	/**
@@ -591,7 +734,10 @@ final class Validation {
 						continue;
 					}
 				}
-				else if ( $field['name'] === $name ) {
+				else if (
+					$field['name'] === $name
+					|| ( ( $field['block_type'] ?? '' ) === 'select' && $field['name'] === $name . '[]' )
+				) {
 					$field_title = ! empty( $field['label'] ) ? $field['label'] : $name;
 				}
 				else {
@@ -642,6 +788,45 @@ final class Validation {
 	}
 	
 	/**
+	 * Check whether a file matches the accepted file types of its field.
+	 * 
+	 * @since	1.9.1
+	 * 
+	 * @param	string	$name File name
+	 * @param	string	$type Mime type
+	 * @param	string	$accept Comma-separated list of accepted file types
+	 * @return	bool Whether the file is accepted
+	 */
+	private static function is_accepted_file( string $name, string $type, string $accept ): bool {
+		$accepted_types = \array_filter( \array_map( 'trim', \explode( ',', \strtolower( $accept ) ) ) );
+		
+		if ( empty( $accepted_types ) ) {
+			return true;
+		}
+		
+		foreach ( $accepted_types as $accepted_type ) {
+			if ( \str_starts_with( $accepted_type, '.' ) ) {
+				// browsers also accept other extensions of the same type, e.g. .jpeg for .jpg
+				if (
+					\str_ends_with( \strtolower( $name ), $accepted_type )
+					|| \wp_check_filetype( 'file' . $accepted_type, \wp_get_mime_types() )['type'] === $type
+				) {
+					return true;
+				}
+			}
+			else if (
+				$accepted_type === $type
+				|| $accepted_type === '*/*'
+				|| ( \str_ends_with( $accepted_type, '/*' ) && \str_starts_with( $type, \substr( $accepted_type, 0, -1 ) ) )
+			) {
+				return true;
+			}
+		}
+		
+		return false;
+	}
+	
+	/**
 	 * Reject a request containing a field that is not allowed.
 	 * 
 	 * @since	1.9.0
@@ -688,8 +873,9 @@ final class Validation {
 	 * Either exits with a JSON error code or allows further processing.
 	 * 
 	 * @param	array{error: int, full_path: string, name: string, size: int, tmp_name: string, type: string}	$file File to validate
+	 * @param	string	$accept Comma-separated list of file types accepted by the field
 	 */
-	private static function validate_file_type( array $file ): void {
+	private static function validate_file_type( array $file, string $accept = '' ): void {
 		if ( $file['size'] > \wp_max_upload_size() ) {
 			\wp_send_json_error( [
 				'message' => \esc_html__( 'The uploaded file is too big.', 'form-block' ),
@@ -728,6 +914,12 @@ final class Validation {
 		if ( $wp_filetype['type'] !== $file['type'] ) {
 			\wp_send_json_error( [
 				'message' => \esc_html__( 'The uploaded file has an invalid type.', 'form-block' ),
+			], 415 );
+		}
+		
+		if ( ! self::is_accepted_file( $file['name'], $file['type'], $accept ) ) {
+			\wp_send_json_error( [
+				'message' => \esc_html__( 'The uploaded file type is not supported.', 'form-block' ),
 			], 415 );
 		}
 	}

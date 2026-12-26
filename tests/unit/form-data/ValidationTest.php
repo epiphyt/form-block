@@ -217,4 +217,95 @@ final class ValidationTest extends TestCase {
 
 		$this->assertSame( $data, Validation::get_instance()->fields() );
 	}
+
+	public static function get_option_values(): array {
+		$select = [
+			'block_type' => 'select',
+			'label' => 'Topic',
+			'name' => 'topic',
+			'options' => [ [ 'value' => 'Q&A  first' ], [ 'label' => 'Second', 'value' => '2' ] ],
+		];
+		$multiple = [ 'name' => 'topic[]' ] + $select;
+		$radio = [ 'block_type' => 'input', 'label' => 'Yes', 'name' => 'topic', 'type' => 'radio', 'value' => 'yes' ];
+		$radio_without_value = [ 'block_type' => 'input', 'label' => 'No', 'name' => 'topic', 'type' => 'radio' ];
+		$group = [ 'block_type' => 'radio-group', 'fields' => [ $radio, $radio_without_value ], 'legend' => [ 'textContent' => 'Choice' ] ];
+
+		return [
+			'multiple select with all options' => [ $multiple, [ 'Q&A first', '2' ], true ],
+			'multiple select with unknown option' => [ $multiple, [ '2', 'x' ], false ],
+			'radio group' => [ $group, 'yes', true ],
+			'radio group in fieldset' => [ [ 'block_type' => 'fieldset', 'fields' => [ $group ] ], 'x', false ],
+			'radio group with list' => [ $group, [ [ 'yes' ] ], false ],
+			'radio group with unknown option' => [ $group, 'x', false ],
+			'radio group without value' => [ $group, 'on', true ],
+			'select' => [ $select, '2', true ],
+			'select in repeater' => [ [ 'block_type' => 'repeater', 'fields' => [ $select ] ], [ '2', 'Q&A first' ], true ],
+			'select in repeater with unknown option' => [ [ 'block_type' => 'repeater', 'fields' => [ $select ] ], [ '2', 'x' ], false ],
+			'select with collapsed whitespace' => [ $select, 'Q&A first', true ],
+			'select with label of option' => [ $select, 'Second', false ],
+			'select with unknown option' => [ $select, 'x', false ],
+			'select without known options' => [ [ 'block_type' => 'select', 'label' => 'Topic', 'name' => 'topic' ], 'x', true ],
+		];
+	}
+
+	#[DataProvider( 'get_option_values' )]
+	public function test_get_errors_detects_unknown_options( array $field, array|string $value, bool $is_valid ): void {
+		$errors = Validation::get_instance()->get_errors( [ 'topic' => $value ], [ 'fields' => [ $field ] ] );
+
+		$this->assertSame( $is_valid ? [] : [ 'topic' ], \array_keys( $errors ) );
+	}
+
+	public static function get_accepted_files(): array {
+		return [
+			'different extension of same type' => [ '.jpg', 'a.jpeg', 'image/jpeg', 'upload', true ],
+			'extension' => [ '.pdf, .JPG', 'a.jpg', 'image/jpeg', 'upload', true ],
+			'mime type' => [ 'application/pdf', 'a.pdf', 'application/pdf', 'upload', true ],
+			'no restriction' => [ '', 'a.txt', 'text/plain', 'upload', true ],
+			'other extension' => [ '.pdf,.jpg', 'a.txt', 'text/plain', 'upload', false ],
+			'other mime type' => [ 'application/pdf', 'a.txt', 'text/plain', 'upload', false ],
+			'other mime type with deprecated suffix' => [ 'application/pdf', 'a.txt', 'text/plain', 'upload-2', false ],
+			'other wildcard' => [ 'image/*', 'a.txt', 'text/plain', 'upload', false ],
+			'wildcard' => [ 'image/*', 'a.jpg', 'image/jpeg', 'upload', true ],
+		];
+	}
+
+	#[DataProvider( 'get_accepted_files' )]
+	public function test_files_validates_accepted_types( string $accept, string $filename, string $type, string $name, bool $is_accepted ): void {
+		Functions\when( 'get_option' )->justReturn( [
+			'fields' => [
+				[
+					'fields' => [ [ 'accept' => $accept, 'label' => 'Upload', 'name' => 'upload[]', 'type' => 'file' ] ],
+					'legend' => [ 'textContent' => 'Files' ],
+				],
+			],
+		] );
+		Functions\when( 'is_multisite' )->justReturn( false );
+		Functions\when( 'wp_check_filetype' )->alias( static fn( string $filename ): array => [
+			'type' => [ 'jpg' => 'image/jpeg', 'pdf' => 'application/pdf' ][ \pathinfo( $filename, \PATHINFO_EXTENSION ) ] ?? false,
+		] );
+		Functions\when( 'wp_check_filetype_and_ext' )->justReturn( [ 'ext' => 'x', 'type' => $type ] );
+		Functions\when( 'wp_convert_hr_to_bytes' )->justReturn( 1000 );
+		Functions\when( 'wp_get_mime_types' )->justReturn( [] );
+		Functions\when( 'wp_max_upload_size' )->justReturn( 1000 );
+		Functions\when( 'wp_send_json_error' )->alias( static function( array $data ): void {
+			throw new \RuntimeException( $data['message'] );
+		} );
+
+		$_FILES = [
+			$name => [
+				'error' => [ 0 ],
+				'name' => [ $filename ],
+				'size' => [ 1 ],
+				'tmp_name' => [ '/tmp/a' ],
+				'type' => [ $type ],
+			],
+		];
+
+		if ( ! $is_accepted ) {
+			$this->expectException( \RuntimeException::class );
+			$this->expectExceptionMessage( 'The uploaded file type is not supported.' );
+		}
+
+		$this->assertSame( $filename, Validation::get_instance()->files()[0]['name'] );
+	}
 }
