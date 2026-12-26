@@ -37,4 +37,29 @@ final class EmailTest extends TestCase {
 
 		$this->assertSame( '', Email::get_reply_to( $data, $fields ) );
 	}
+
+	public function test_get_reply_to_ignores_similar_names(): void {
+		$fields = [
+			[ 'fields' => [], 'legend' => [ 'textContent' => 'Group' ] ],
+			[ 'name' => 'email', 'label' => 'Email', 'is_reply_to' => true ],
+			[ 'name' => 'message', 'label' => 'Message' ],
+		];
+
+		$this->assertSame(
+			'boss@example.org',
+			Email::get_reply_to( [ 'email' => 'boss@example.org', 'email-1' => 'attacker@example.org' ], $fields )
+		);
+		$this->assertSame( '', Email::get_reply_to( [ 'email-1' => 'attacker@example.org' ], $fields ) );
+		$this->assertSame( '', Email::get_reply_to( [ 'email' => [ 'attacker@example.org' ] ], $fields ) );
+	}
+
+	public function test_get_reply_to_uses_last_filled_field(): void {
+		$fields = [
+			[ 'name' => 'first', 'label' => 'Email', 'is_reply_to' => true ],
+			[ 'name' => 'second', 'label' => 'Email', 'is_reply_to' => true ],
+		];
+
+		$this->assertSame( 'b@example.org', Email::get_reply_to( [ 'first' => 'a@example.org', 'second' => 'b@example.org' ], $fields ) );
+		$this->assertSame( 'a@example.org', Email::get_reply_to( [ 'first' => 'a@example.org' ], $fields ) );
+	}
 }

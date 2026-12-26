@@ -1,6 +1,7 @@
 <?php
 namespace epiphyt\Form_Block\submissions\methods;
 
+use epiphyt\Form_Block\Form_Block;
 use epiphyt\Form_Block\form_data\Data;
 use epiphyt\Form_Block\form_data\Field;
 use epiphyt\Form_Block\form_data\File;
@@ -31,30 +32,28 @@ final class Email {
 	 */
 	public static function get_reply_to( array $data, array $fields ): string {
 		// reverse since the latest reply to field is the most important one
-		$reverse_fields = \array_reverse( $fields );
-		
-		foreach ( \array_reverse( $data ) as $name => $value ) {
-			$label = Field::get_title_by_name( $name, $fields );
-			$key = \array_search( $label, \array_column( \array_reverse( $fields ), 'label' ), true );
-			
-			if ( $key === false ) {
+		foreach ( \array_reverse( $fields ) as $field ) {
+			if ( ! \is_array( $field ) || empty( $field['is_reply_to'] ) ) {
 				continue;
 			}
 			
-			if ( ! empty( $reverse_fields[ $key ]['is_reply_to'] ) ) {
-				/**
-				 * Filter the reply to address.
-				 * 
-				 * @since	1.1.0
-				 * 
-				 * @param	mixed	$value The field value
-				 * @param	array	$data The POST data
-				 * @param	array	$fields The form fields
-				 */
-				$value = \apply_filters( 'form_block_reply_to', $value, $data, $fields );
-				
-				return $value;
+			// only use the value of this exact field, since any other one may not be displayed
+			$value = $data[ Form_Block::get_instance()->get_block_name_attribute( $field ) ] ?? null;
+			
+			if ( ! \is_string( $value ) ) {
+				continue;
 			}
+			
+			/**
+			 * Filter the reply to address.
+			 * 
+			 * @since	1.1.0
+			 * 
+			 * @param	mixed	$value The field value
+			 * @param	array	$data The POST data
+			 * @param	array	$fields The form fields
+			 */
+			return (string) \apply_filters( 'form_block_reply_to', $value, $data, $fields );
 		}
 		
 		/**
