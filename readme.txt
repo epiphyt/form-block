@@ -109,6 +109,7 @@ You can report security bugs through the Patchstack Vulnerability Disclosure Pro
 == Changelog ==
 
 = 1.9.2 =
+* Fixed: Percent-encoded characters, e.g. in URLs, are no longer removed from submitted values
 * Fixed: Submitted values of fields with multiple values were missing in emails and form submissions
 
 = 1.9.1 =

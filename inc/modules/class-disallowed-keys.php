@@ -5,6 +5,7 @@ namespace epiphyt\Form_Block\modules;
 
 use epiphyt\Form_Block\Admin;
 use epiphyt\Form_Block\form_data\Validation;
+use epiphyt\Form_Block\util\Text;
 
 /**
  * Disallowed keys module.
@@ -113,8 +114,18 @@ final class Disallowed_Keys {
 			$values[] = $value;
 			// prevent bypassing the check via HTML tags
 			$values[] = \wp_strip_all_tags( $value );
-			// check the value that is actually sent, e.g. without percent-encoded characters
+			// check the value that is actually sent
+			$sent_value = Text::sanitize_multiline( $value );
+			$values[] = $sent_value;
+			// prevent bypassing the check via percent-encoded characters, e.g. in a link
 			$values[] = \sanitize_textarea_field( $value );
+			$values[] = \rawurldecode( $sent_value );
+			// invalid UTF-8 can never match, so additionally decode ASCII characters only
+			$values[] = (string) \preg_replace_callback(
+				'/%[0-7][0-9a-f]/i',
+				static fn( array $matches ): string => \rawurldecode( $matches[0] ),
+				$sent_value
+			);
 		}
 		
 		$values[] = \sanitize_text_field( \wp_unslash( $_SERVER['REMOTE_ADDR'] ?? '' ) );

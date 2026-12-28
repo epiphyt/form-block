@@ -20,10 +20,10 @@ abstract class TestCase extends PHPUnit_TestCase {
 		// commonly used WordPress helpers with a predictable implementation
 		Functions\when( 'wp_unslash' )->returnArg();
 		Functions\when( 'sanitize_text_field' )->alias( static function( $value ) {
-			return \is_string( $value ) ? \trim( \preg_replace( '/[\r\n\t ]+/', ' ', \strip_tags( $value ) ) ) : $value;
+			return \is_string( $value ) ? \trim( \preg_replace( [ '/[\r\n\t ]+/', '/%[a-f0-9]{2}/i' ], [ ' ', '' ], \strip_tags( $value ) ) ) : $value;
 		} );
 		Functions\when( 'sanitize_textarea_field' )->alias( static function( $value ) {
-			return \is_string( $value ) ? \trim( \strip_tags( $value ) ) : $value;
+			return \is_string( $value ) ? \trim( \preg_replace( '/%[a-f0-9]{2}/i', '', \strip_tags( $value ) ) ) : $value;
 		} );
 		Functions\when( 'sanitize_key' )->alias( static function( $value ) {
 			return \preg_replace( '/[^a-z0-9_\-]/', '', \strtolower( (string) $value ) );
