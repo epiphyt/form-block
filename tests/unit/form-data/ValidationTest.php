@@ -7,11 +7,13 @@ use epiphyt\Form_Block\form_data\Field;
 use epiphyt\Form_Block\form_data\Validation;
 use epiphyt\Form_Block\Form_Block;
 use epiphyt\Form_Block\Tests\TestCase;
+use epiphyt\Form_Block\util\Array_Operations;
 use PHPUnit\Framework\Attributes\CoversClass;
 use PHPUnit\Framework\Attributes\DataProvider;
 use PHPUnit\Framework\Attributes\UsesClass;
 
 #[CoversClass( Validation::class )]
+#[UsesClass( Array_Operations::class )]
 #[UsesClass( Data::class )]
 #[UsesClass( Field::class )]
 #[UsesClass( Form_Block::class )]
@@ -254,6 +256,19 @@ final class ValidationTest extends TestCase {
 		$errors = Validation::get_instance()->get_errors( [ 'topic' => $value ], [ 'fields' => [ $field ] ] );
 
 		$this->assertSame( $is_valid ? [] : [ 'topic' ], \array_keys( $errors ) );
+	}
+
+	public function test_fields_keeps_values_with_numeric_keys(): void {
+		$_POST = [ 'custom' => [ 1 => [ 'name' => 'Jane' ] ], 'list' => [ 'a', 'b' ] ];
+
+		Functions\when( 'get_option' )->justReturn( [
+			'fields' => [
+				[ 'block_type' => 'input', 'label' => 'Name', 'name' => 'custom[1][name]' ],
+				[ 'block_type' => 'input', 'label' => 'List', 'name' => 'list[]' ],
+			],
+		] );
+
+		$this->assertSame( $_POST, Validation::get_instance()->fields() );
 	}
 
 	public static function get_accepted_files(): array {

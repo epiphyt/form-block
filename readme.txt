@@ -108,6 +108,9 @@ You can report security bugs through the Patchstack Vulnerability Disclosure Pro
 
 == Changelog ==
 
+= 1.9.2 =
+* Fixed: Submitted values of fields with multiple values were missing in emails and form submissions
+
 = 1.9.1 =
 * Security: Form submissions no longer break the submissions page if the name of a field has been changed afterwards
 * Security: Replies are only sent to the address that is displayed in the form submission
