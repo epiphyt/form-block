@@ -2,7 +2,7 @@
 Contributors: epiphyt, kittmedia
 Tags: form, contact form, gutenberg, block editor, accessibility
 Requires at least: 6.7
-Stable tag: 1.9.0
+Stable tag: 1.9.1
 Tested up to: 7.2
 Requires PHP: 7.4
 License: GPL2
@@ -109,6 +109,11 @@ You can report security bugs through the Patchstack Vulnerability Disclosure Pro
 == Changelog ==
 
 = 1.9.1 =
+* Security: Form submissions no longer break the submissions page if the name of a field has been changed afterwards
+* Security: Replies are only sent to the address that is displayed in the form submission
+* Security: Limit the size of form submissions, since huge ones could make a form unusable
+* Security: Flood control and disallowed comment keys can no longer be bypassed by changing the user agent or with percent-encoded characters
+* Security: Selected options and the accepted file types of upload fields are now also validated by the server
 * Fixed: Uploaded files were missing in emails if form submissions are not stored or if multiple files have the same name
 * Fixed: Forms created by users who are not allowed to use unfiltered HTML could not be submitted
 * Fixed: Removed forms and forms of deleted content could still be submitted
@@ -116,11 +121,6 @@ You can report security bugs through the Patchstack Vulnerability Disclosure Pro
 * Fixed: Sorting form submissions by date in languages other than English
 * Fixed: The option for the number of submissions per page is now displayed on the submissions page instead of the settings page
 * Fixed: A fatal error in PHP 7.4
-* Security: Form submissions no longer break the submissions page if the name of a field has been changed afterwards
-* Security: Replies are only sent to the address that is displayed in the form submission
-* Security: Limit the size of form submissions, since huge ones could make a form unusable
-* Security: Flood control and disallowed comment keys can no longer be bypassed by changing the user agent or with percent-encoded characters
-* Security: Selected options and the accepted file types of upload fields are now also validated by the server
 
 = 1.9.0 =
 * Added: Radio group block to connect multiple radio buttons
