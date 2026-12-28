@@ -261,6 +261,25 @@ final class ValidationTest extends TestCase {
 		$this->assertSame( $is_valid ? [] : [ 'topic' ], \array_keys( $errors ) );
 	}
 
+	public static function get_whitespace_values(): array {
+		return [
+			'line break' => [ "Jane\nDoe", false ],
+			'list with repeated spaces' => [ [ 'Jane  Doe', 'x' ], true ],
+			'list with tag' => [ [ 'Jane  Doe', '<b>x</b>' ], false ],
+			'nested list' => [ [ [ 'Jane  Doe' ] ], false ],
+			'repeated spaces' => [ 'Jane  Doe', true ],
+			'repeated spaces with tag' => [ 'Jane  <b>Doe</b>', false ],
+			'tab' => [ "Jane\tDoe", true ],
+		];
+	}
+
+	#[DataProvider( 'get_whitespace_values' )]
+	public function test_get_errors_accepts_repeated_spaces( array|string $value, bool $is_valid ): void {
+		$form_data = [ 'fields' => [ [ 'block_type' => 'input', 'label' => 'Name', 'name' => 'name' ] ] ];
+
+		$this->assertSame( $is_valid ? [] : [ 'name' ], \array_keys( Validation::get_instance()->get_errors( [ 'name' => $value ], $form_data ) ) );
+	}
+
 	public function test_fields_keeps_percent_encoded_characters(): void {
 		$url = 'https://example.com/m%C3%BCnchen/plan.pdf';
 		$_POST = [ 'list' => [ $url ], 'message' => "a\n" . $url, 'website' => $url ];

@@ -101,21 +101,28 @@ final class Validation {
 		foreach ( $attributes as $attribute => $attribute_value ) {
 			switch ( $attribute ) {
 				case 'block_type':
+					$expected = $value;
+					
 					switch ( $attribute_value ) {
 						case 'textarea':
 							$validated = Text::sanitize_multiline( $value );
 							break;
 						default:
+							// sanitizing collapses repeated spaces, but they are valid
+							$collapse = static fn( $text ) => \is_string( $text ) ? \preg_replace( '/[\t ]+/', ' ', $text ) : $text;
+							
 							if ( \is_array( $value ) ) {
+								$expected = \array_map( $collapse, $value );
 								$validated = \array_map( [ Text::class, 'sanitize' ], $value );
 							}
 							else {
+								$expected = $collapse( $value );
 								$validated = Text::sanitize( $value );
 							}
 							break;
 					}
 					
-					if ( $value !== $validated ) {
+					if ( $expected !== $validated ) {
 						$errors[] = [
 							'message' => \__( 'The entered value is invalid.', 'form-block' ),
 							'type' => $attribute,
