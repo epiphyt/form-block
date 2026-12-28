@@ -111,6 +111,7 @@ You can report security bugs through the Patchstack Vulnerability Disclosure Pro
 = 1.9.2 =
 * Fixed: Percent-encoded characters, e.g. in URLs, are no longer removed from submitted values
 * Fixed: Submitted values of fields with multiple values were missing in emails and form submissions
+* Fixed: Values containing multiple consecutive spaces were rejected in single-line fields
 
 = 1.9.1 =
 * Security: Form submissions no longer break the submissions page if the name of a field has been changed afterwards
