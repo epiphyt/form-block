@@ -6,12 +6,15 @@ use epiphyt\Form_Block\Admin;
 use epiphyt\Form_Block\form_data\Validation;
 use epiphyt\Form_Block\modules\Disallowed_Keys;
 use epiphyt\Form_Block\Tests\TestCase;
+use epiphyt\Form_Block\util\Text;
 use PHPUnit\Framework\Attributes\CoversClass;
+use PHPUnit\Framework\Attributes\DataProvider;
 use PHPUnit\Framework\Attributes\UsesClass;
 
 #[CoversClass( Disallowed_Keys::class )]
 #[UsesClass( Admin::class )]
 #[UsesClass( Validation::class )]
+#[UsesClass( Text::class )]
 final class DisallowedKeysTest extends TestCase {
 	protected function setUp(): void {
 		parent::setUp();
@@ -119,15 +122,24 @@ final class DisallowedKeysTest extends TestCase {
 		Disallowed_Keys::check( 'form-1' );
 	}
 
-	public function test_check_rejects_key_hidden_by_percent_encoding(): void {
+	public static function get_encoded_values(): array {
+		return [
+			'encoded character' => [ 'spam', 'https://sp%61m.com' ],
+			'encoded character and invalid UTF-8' => [ 'spam', 'https://sp%61m.com/%FF' ],
+			'encoded umlaut' => [ 'münchen', 'https://example.com/m%C3%BCnchen' ],
+			'inserted character' => [ 'spam', 'sp%00am' ],
+			'replaced percent sign' => [ '100%', "100\u{FDD0}" ],
+		];
+	}
+
+	#[DataProvider( 'get_encoded_values' )]
+	public function test_check_rejects_key_hidden_by_percent_encoding( string $key, string $value ): void {
 		$this->set_options( [
-			'disallowed_keys' => 'spam',
+			'disallowed_keys' => $key,
 			Disallowed_Keys::OPTION_NAME => 'yes',
 		] );
-		// like WordPress does
-		Functions\when( 'sanitize_textarea_field' )->alias( static fn( string $value ): string => \preg_replace( '/%[a-f0-9]{2}/i', '', $value ) );
 
-		$_POST = [ 'message' => 'sp%00am' ];
+		$_POST = [ 'message' => $value ];
 
 		$this->expectException( \RuntimeException::class );
 

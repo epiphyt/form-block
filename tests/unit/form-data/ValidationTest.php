@@ -8,6 +8,7 @@ use epiphyt\Form_Block\form_data\Validation;
 use epiphyt\Form_Block\Form_Block;
 use epiphyt\Form_Block\Tests\TestCase;
 use epiphyt\Form_Block\util\Array_Operations;
+use epiphyt\Form_Block\util\Text;
 use PHPUnit\Framework\Attributes\CoversClass;
 use PHPUnit\Framework\Attributes\DataProvider;
 use PHPUnit\Framework\Attributes\UsesClass;
@@ -17,6 +18,7 @@ use PHPUnit\Framework\Attributes\UsesClass;
 #[UsesClass( Data::class )]
 #[UsesClass( Field::class )]
 #[UsesClass( Form_Block::class )]
+#[UsesClass( Text::class )]
 final class ValidationTest extends TestCase {
 	public function test_get_instance_returns_singleton(): void {
 		$this->assertSame( Validation::get_instance(), Validation::get_instance() );
@@ -240,6 +242,7 @@ final class ValidationTest extends TestCase {
 			'radio group in fieldset' => [ [ 'block_type' => 'fieldset', 'fields' => [ $group ] ], 'x', false ],
 			'radio group with list' => [ $group, [ [ 'yes' ] ], false ],
 			'radio group with unknown option' => [ $group, 'x', false ],
+			'radio group with percent-encoded suffix' => [ $group, 'yes%41', false ],
 			'radio group without value' => [ $group, 'on', true ],
 			'select' => [ $select, '2', true ],
 			'select in repeater' => [ [ 'block_type' => 'repeater', 'fields' => [ $select ] ], [ '2', 'Q&A first' ], true ],
@@ -256,6 +259,21 @@ final class ValidationTest extends TestCase {
 		$errors = Validation::get_instance()->get_errors( [ 'topic' => $value ], [ 'fields' => [ $field ] ] );
 
 		$this->assertSame( $is_valid ? [] : [ 'topic' ], \array_keys( $errors ) );
+	}
+
+	public function test_fields_keeps_percent_encoded_characters(): void {
+		$url = 'https://example.com/m%C3%BCnchen/plan.pdf';
+		$_POST = [ 'list' => [ $url ], 'message' => "a\n" . $url, 'website' => $url ];
+
+		Functions\when( 'get_option' )->justReturn( [
+			'fields' => [
+				[ 'block_type' => 'input', 'label' => 'List', 'name' => 'list[]' ],
+				[ 'block_type' => 'textarea', 'label' => 'Message', 'name' => 'message' ],
+				[ 'block_type' => 'input', 'label' => 'Website', 'name' => 'website', 'type' => 'url' ],
+			],
+		] );
+
+		$this->assertSame( $_POST, Validation::get_instance()->fields() );
 	}
 
 	public function test_fields_keeps_values_with_numeric_keys(): void {

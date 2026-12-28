@@ -3,6 +3,7 @@ namespace epiphyt\Form_Block\submissions;
 
 use epiphyt\Form_Block\form_data\Data;
 use epiphyt\Form_Block\form_data\Field;
+use epiphyt\Form_Block\util\Text;
 use WP_List_Table;
 
 if ( ! \class_exists( 'WP_List_Table' ) ) {
@@ -198,7 +199,7 @@ final class Submission_List_Table extends WP_List_Table {
 	private static function get_data(): array {
 		$data = [];
 		$filter_form_id = \sanitize_text_field( \wp_unslash( $_REQUEST['form_id'] ?? '' ) ); // phpcs:ignore WordPress.Security.NonceVerification.Recommended
-		$search_term = \sanitize_text_field( \wp_unslash( $_REQUEST['s'] ?? '' ) ); // phpcs:ignore WordPress.Security.NonceVerification.Recommended
+		$search_term = Text::sanitize( \wp_unslash( $_REQUEST['s'] ?? '' ) ); // phpcs:ignore WordPress.Security.NonceVerification.Recommended, WordPress.Security.ValidatedSanitizedInput.InputNotSanitized
 		$submissions = Submission_Handler::get_submissions();
 		
 		foreach ( $submissions as $form_id => $form_submissions ) {

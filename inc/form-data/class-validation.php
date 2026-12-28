@@ -3,6 +3,7 @@ namespace epiphyt\Form_Block\form_data;
 
 use epiphyt\Form_Block\Form_Block;
 use epiphyt\Form_Block\util\Array_Operations;
+use epiphyt\Form_Block\util\Text;
 
 /**
  * Form data class.
@@ -102,14 +103,14 @@ final class Validation {
 				case 'block_type':
 					switch ( $attribute_value ) {
 						case 'textarea':
-							$validated = \sanitize_textarea_field( $value );
+							$validated = Text::sanitize_multiline( $value );
 							break;
 						default:
 							if ( \is_array( $value ) ) {
-								$validated = \array_map( 'sanitize_text_field', $value );
+								$validated = \array_map( [ Text::class, 'sanitize' ], $value );
 							}
 							else {
-								$validated = \sanitize_text_field( $value );
+								$validated = Text::sanitize( $value );
 							}
 							break;
 					}
@@ -318,7 +319,7 @@ final class Validation {
 				$value = self::sanitize_array_values( $value, $form_data );
 			}
 			else if ( \is_string( $value ) ) {
-				$value = \sanitize_textarea_field( \wp_unslash( $value ) );
+				$value = Text::sanitize_multiline( \wp_unslash( $value ) );
 			}
 			else {
 				// unknown format, ignore
@@ -394,7 +395,7 @@ final class Validation {
 					] );
 				}
 				
-				$value = \sanitize_textarea_field( \wp_unslash( $value ) );
+				$value = Text::sanitize_multiline( \wp_unslash( $value ) );
 			}
 			
 			$validated[ $key ] = $value;
@@ -680,7 +681,7 @@ final class Validation {
 	 */
 	private static function is_one_of( $value, array $options ): bool {
 		// browsers collapse any whitespace, and the submitted value is already sanitized
-		$normalize = static fn( $text ): string => \trim( (string) \preg_replace( '/\s+/u', ' ', \sanitize_textarea_field( (string) $text ) ) );
+		$normalize = static fn( $text ): string => \trim( (string) \preg_replace( '/\s+/u', ' ', Text::sanitize_multiline( $text ) ) );
 		$options = \array_map( $normalize, $options );
 		
 		foreach ( (array) $value as $single_value ) {

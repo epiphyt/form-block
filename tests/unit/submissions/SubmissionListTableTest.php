@@ -7,6 +7,7 @@ use epiphyt\Form_Block\form_data\Field;
 use epiphyt\Form_Block\submissions\Submission;
 use epiphyt\Form_Block\submissions\Submission_Handler;
 use epiphyt\Form_Block\submissions\Submission_List_Table;
+use epiphyt\Form_Block\util\Text;
 use epiphyt\Form_Block\Tests\TestCase;
 use PHPUnit\Framework\Attributes\CoversClass;
 use PHPUnit\Framework\Attributes\UsesClass;
@@ -18,6 +19,7 @@ require_once \dirname( __DIR__, 3 ) . '/vendor/roots/wordpress-no-content/wp-adm
 #[UsesClass( Field::class )]
 #[UsesClass( Submission::class )]
 #[UsesClass( Submission_Handler::class )]
+#[UsesClass( Text::class )]
 final class SubmissionListTableTest extends TestCase {
 	public function test_column_default_escapes_form_id(): void {
 		Functions\when( 'get_option' )->justReturn( [ 'fields' => [] ] );
