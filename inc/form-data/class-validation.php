@@ -334,7 +334,8 @@ final class Validation {
 			$sanitized_key = \sanitize_key( $key );
 			$array[ $sanitized_key ] = $value;
 			
-			if ( $sanitized_key !== $key ) {
+			// numeric keys are integers
+			if ( $sanitized_key !== (string) $key ) {
 				unset( $array[ $key ] );
 			}
 		}
